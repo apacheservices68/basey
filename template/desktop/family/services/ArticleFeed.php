@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace template\desktop\family\services;
 
+use common\components\feed\FeedConnections;
+use common\components\feed\FeedStore;
+use common\components\feed\LayoutProvider;
 use common\models\Article;
 use common\models\Term;
-use yii\db\ActiveQuery;
+use Yii;
 use yii\helpers\Url;
 
 /**
- * Reads articles straight from MySQL through ActiveRecord (no cache on purpose).
+ * Article and term reads for the afamily site. The source (db, redis, s3 or elasticsearch) is chosen per layout in
+ * Key-Value Storage; see LayoutProvider.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
@@ -22,17 +26,48 @@ final class ArticleFeed
     # 12062026 Terms of this site live in their own taxonomy, so "all articles" never mixes in other sites' data.
     public const TAXONOMY_ID = 2;
 
-    # 12062026 Lists never need the body, which is the heaviest column.
-    private const LIST_COLUMNS = ['id', 'slug', 'title', 'excerpt', 'thumbnail_base_url', 'thumbnail_path', 'published_at', 'views'];
+    # 12062026 Layout id used to look up the data provider setting.
+    public const LAYOUT = 'family';
+
+    private readonly ArticleSource $source;
+
+    public function __construct(?ArticleSource $source = null)
+    {
+        $this->source = $source ?? self::defaultSource();
+    }
+
+    # 12062026 The provider comes only from Key-Value Storage `layout.family.data_provider` (default db).
+    public static function defaultSource(): ArticleSource
+    {
+        $provider = LayoutProvider::driverFor(self::LAYOUT);
+        if (Yii::$app instanceof \yii\web\Application) {
+            Yii::$app->response->headers->set('X-Data-Provider', $provider);
+        }
+        $db = new DbArticleSource();
+        $source = match ($provider) {
+            LayoutProvider::REDIS => [new RedisArticleSource($store = FeedStore::app()), static fn () => $store->getString('apps') !== null],
+            LayoutProvider::S3 => [$s3 = new S3ArticleSource(FeedConnections::s3()), static fn () => $s3->isBuilt()],
+            LayoutProvider::ELASTICSEARCH => [$es = new ElasticArticleSource(FeedConnections::elastic()), static fn () => $es->isBuilt()],
+            default => null,
+        };
+        if ($source === null) {
+            return $db;
+        }
+        # 12062026 DATA_FEED_FALLBACK=0 turns the MySQL safety net off (a missing feed then shows empty pages).
+        if (!filter_var(env('DATA_FEED_FALLBACK', '1'), FILTER_VALIDATE_BOOLEAN)) {
+            return $source[0];
+        }
+        return new FailoverArticleSource($source[0], $db, $source[1]);
+    }
 
     public function term(int $id): ?Term
     {
-        return Term::find()->where(['id' => $id, 'taxonomy_id' => self::TAXONOMY_ID, 'status' => Term::TERM_STATUS_ACTIVE])->one();
+        return $this->source->term($id);
     }
 
     public function termBySlug(string $slug): ?Term
     {
-        return Term::find()->where(['slug' => $slug, 'taxonomy_id' => self::TAXONOMY_ID, 'status' => Term::TERM_STATUS_ACTIVE])->one();
+        return $this->source->termBySlug($slug);
     }
 
     /**
@@ -40,17 +75,17 @@ final class ArticleFeed
      */
     public function list(int $termId = 0, int $limit = 10, int $offset = 0, string $order = self::ORDER_LATEST): array
     {
-        return $this->query($termId, $order)->limit($limit)->offset($offset)->all();
+        return $this->source->list($termId, $limit, $offset, $order);
     }
 
     public function count(int $termId = 0): int
     {
-        return (int)$this->query($termId, self::ORDER_LATEST)->count();
+        return $this->source->count($termId);
     }
 
     public function bySlug(string $slug): ?Article
     {
-        return Article::find()->published()->andWhere(['{{%article}}.[[slug]]' => $slug])->one();
+        return $this->source->bySlug($slug);
     }
 
     /**
@@ -60,16 +95,15 @@ final class ArticleFeed
      */
     public function related(Article $article, int $limit = 6): array
     {
-        $termId = $this->primaryTermId($article->id);
-        return $this->query($termId, self::ORDER_LATEST)
-            ->andWhere(['<>', '{{%article}}.[[id]]', $article->id])
-            ->limit($limit)->all();
+        $items = $this->source->list($this->source->primaryTermId((int)$article->id), $limit + 1, 0, self::ORDER_LATEST);
+        $items = array_values(array_filter($items, static fn (Article $a) => (int)$a->id !== (int)$article->id));
+        return array_slice($items, 0, $limit);
     }
 
     public function primaryTerm(int $articleId): ?Term
     {
-        $id = $this->primaryTermId($articleId);
-        return $id ? $this->term($id) : null;
+        $id = $this->source->primaryTermId($articleId);
+        return $id ? $this->source->term($id) : null;
     }
 
     public static function articleUrl(Article $article): string
@@ -85,28 +119,5 @@ final class ArticleFeed
     public static function thumbnail(Article $article): string
     {
         return $article->thumbnail_path ? rtrim((string)$article->thumbnail_base_url, '/') . '/' . $article->thumbnail_path : '';
-    }
-
-    private function primaryTermId(int $articleId): int
-    {
-        # 12062026 article_term.data = 1 marks the primary term; fall back to any term.
-        $row = (new \yii\db\Query())->from('{{%article_term}}')->where(['article_id' => $articleId])
-            ->orderBy(['data' => SORT_DESC])->one();
-        return (int)($row['term_id'] ?? 0);
-    }
-
-    private function query(int $termId, string $order): ActiveQuery
-    {
-        $query = Article::find()->published()->select(array_map(static fn ($c) => "{{%article}}.[[$c]]", self::LIST_COLUMNS));
-        if ($termId > 0) {
-            $query->innerJoin('{{%article_term}} at', 'at.[[article_id]] = {{%article}}.[[id]]')->andWhere(['at.term_id' => $termId]);
-        } else {
-            $query->andWhere(['exists', (new \yii\db\Query())->from('{{%article_term}} at')
-                ->innerJoin('{{%term}} t', 't.[[id]] = at.[[term_id]]')
-                ->where('at.[[article_id]] = {{%article}}.[[id]]')->andWhere(['t.taxonomy_id' => self::TAXONOMY_ID])]);
-        }
-        return $query->orderBy($order === self::ORDER_VIEWS
-            ? ['{{%article}}.[[views]]' => SORT_DESC, '{{%article}}.[[id]]' => SORT_DESC]
-            : ['{{%article}}.[[published_at]]' => SORT_DESC, '{{%article}}.[[id]]' => SORT_DESC]);
     }
 }

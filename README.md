@@ -26,6 +26,7 @@ docker compose run --rm -u 1000 -e HOME=/tmp -e NODE_OPTIONS=--openssl-legacy-pr
 | Backend | http://backend.yii2-starter-kit.localhost (webmaster/webmaster, manager/manager, user/user) |
 | API docs | http://api.yii2-starter-kit.localhost/site/docs |
 | Mail UI | http://localhost:8025 |
+| RabbitMQ | http://localhost:15672 |
 
 Optional demo site (afamily-style news portal with ~210 sample articles):
 
@@ -33,6 +34,12 @@ Optional demo site (afamily-style news portal with ~210 sample articles):
 docker compose exec app php console/yii family/seed
 # http://afamily.yii2-starter-kit.localhost
 ```
+
+## Data flow
+
+Frontend data is read from Redis. Saving a model queues a job on RabbitMQ, the `worker` service
+(`php console/yii rmb/listen`) rebuilds the Redis entry. After a bulk import run
+`docker compose exec app php console/yii feed/rebuild`. Details: `docs/data-workflow.md`.
 
 ## Sites and domains
 
@@ -67,6 +74,8 @@ Composer `vendor-dir` is `packages/`.
 
 - `docs/huong-dan-tao-trang-web.md` create a new site step by step (Vietnamese)
 - `docs/afamily.MD` how the demo site was built
+- `docs/data-workflow.md` MySQL → RabbitMQ → worker → Redis data flow (Vietnamese)
+- `CHANGELOG.md` notable changes
 - `docs/database-erd.md` database diagram
 - `docs/testing.md`, `docs/console.md`, `docs/components.md`
 

@@ -45,7 +45,8 @@ class DataProvider extends Component
 
                 // use data from redis
                 case 'redis':
-                    $this->initiateRedis($this->servers['redis']);
+                    # 12062026 Read model built by FeedJob (RabbitMQ); the legacy RedisLayer is no longer used.
+                    $this->dataLayer = new RedisCacheLayer;
                     break;
 
                 // use data from db
@@ -54,6 +55,7 @@ class DataProvider extends Component
                     break;
                 case 'api':
                     $this->dataLayer = new ApiLayer;
+                    break;
 
                 default:
                     $this->dataLayer = new DataLayer;

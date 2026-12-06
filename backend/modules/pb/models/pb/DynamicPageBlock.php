@@ -49,6 +49,8 @@ class DynamicPageBlock extends ActiveRecord
     {
         return [
 //            TimestampBehavior::class,
+            # 12062026 A placement change rebuilds the whole page entry.
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'page', 'idAttribute' => 'page_id'],
             'cacheInvalidate' => [
                 'class'          => CacheInvalidateBehavior::class,
                 'cacheComponent' => 'cache',

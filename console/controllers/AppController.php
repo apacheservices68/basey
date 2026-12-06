@@ -24,7 +24,7 @@ use common\models\TagRelationship;
 use common\models\Term;
 use common\models\WidgetCarousel;
 use common\models\WidgetCarouselItem;
-use console\modules\v1\job\WorkerJob;
+use common\components\feed\FeedJob;
 use GuzzleHttp\Stream\InflateStream;
 use lib\external\slugify\Slugify;
 use mdm\admin\models\Assignment;
@@ -1215,11 +1215,8 @@ class AppController extends Controller
 
     public function actionTestQueue()
     {
-        $params = [
-            'id'        => 1,
-            'published' => 1604473234
-        ];
-        $queue = z()->queue->push(new WorkerJob($params));
+        # 12062026 Pushes a real feed job on RabbitMQ (the worker rebuilds article 1).
+        $queue = z()->rmb->push(new FeedJob(['kind' => 'article', 'id' => 1]));
         var_dump($queue);
         die;
     }

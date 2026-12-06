@@ -334,3 +334,6 @@ Sửa:
 - `console/config/console.php` (`frontendCache`)
 - `common/helpers.php` (`loadConfig` dùng `AppRegistry`), `common/models/App.php`
 - `backend/views/layouts/common.php` (nhóm sidebar Page builder)
+
+
+> Cập nhật 12/06/2026: `ArticleFeed` không còn chỉ đọc MySQL. Khi `DATA_DRIVER=redis` nó đọc từ Redis (`RedisArticleSource`), nguồn MySQL là `DbArticleSource`. Xem `docs/data-workflow.md`.

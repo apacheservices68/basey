@@ -127,8 +127,9 @@ class Termable extends Behavior
         /** @var ActiveRecord $class */
         $class = $relation->modelClass;
         $query = new Query();
-        \Yii::warning('Print parameter pivot table : '. print_r($pivot) , prnLog(__CLASS__,__METHOD__ , 'info'));
-        \Yii::warning('Print parameter relation table : '. print_r($relation) , prnLog(__CLASS__,__METHOD__ , 'info'));
+        # 12062026 print_r() without true printed straight into the response; it now returns the string.
+        \Yii::warning('Print parameter pivot table : '. print_r($pivot, true) , prnLog(__CLASS__,__METHOD__ , 'info'));
+        \Yii::warning('Print parameter relation table : '. print_r($relation, true) , prnLog(__CLASS__,__METHOD__ , 'info'));
         \Yii::warning('Print parameter primary key : '. $this->owner->getPrimaryKey() , prnLog(__CLASS__,__METHOD__ , 'info'));
         $this->owner->getDb()
             ->createCommand()

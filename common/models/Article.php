@@ -2,7 +2,7 @@
 
 namespace common\models;
 
-use common\behaviors\CacheableBehavior;
+use common\behaviors\FeedSyncBehavior;
 use common\behaviors\Taggable;
 use common\behaviors\Termable;
 use common\models\query\ArticleQuery;
@@ -130,7 +130,8 @@ class Article extends ActiveRecord
             Termable::class,
             TimestampBehavior::class,
             BlameableBehavior::class,
-            CacheableBehavior::class,
+            # 12062026 Rebuilds the Redis read model through RabbitMQ (insert, update and delete).
+            ['class' => FeedSyncBehavior::class, 'kind' => 'article'],
             [
                 'class'     => SluggableBehavior::class,
                 'attribute' => 'title',

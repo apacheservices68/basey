@@ -374,6 +374,7 @@ class DynamicPage extends \yii\db\ActiveRecord
     {
         return [
             TimestampBehavior::class,
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'page'],
             'cacheInvalidate' => [
                 'class'          => CacheInvalidateBehavior::class,
                 'cacheComponent' => 'cache',

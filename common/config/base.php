@@ -207,6 +207,13 @@ $config = [
             'port'     => env('REDIS_PORT'),
             'database' => env('REDIS_DB'),
         ],
+        # 12062026 Dedicated redis database for the read model (feed), so FLUSH never touches other data.
+        'feedRedis'          => [
+            'class'    => \yii\redis\Connection::class,
+            'hostname' => env('REDIS_HOST'),
+            'port'     => env('REDIS_PORT'),
+            'database' => (int)env('REDIS_DB_FEED', 2),
+        ],
         'dbHelper'           => [
             'class'   => \common\components\data\DataProvider::class,
             'method'  => getenv('DATA_DRIVER'),
@@ -239,7 +246,7 @@ $config = [
             'driver'        => \yii\queue\amqp_interop\Queue::ENQUEUE_AMQP_LIB,
             'as log'        => \yii\queue\LogBehavior::class,
             'ttr'           => 5 * 60, // Max time for anything job handling
-            'attempts'      => 3000, // Max number of attempts
+            'attempts'      => 5, // Max number of attempts (FeedJob decides retries itself)
             // Other driver options
         ],
     ],

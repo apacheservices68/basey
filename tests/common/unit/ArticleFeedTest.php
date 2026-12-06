@@ -15,14 +15,14 @@ use yii\db\Query;
  */
 class ArticleFeedTest extends Unit
 {
-    private ArticleFeed $feed;
+    protected ArticleFeed $feed;
     /** @var array<string,int> */
-    private array $id = [];
+    protected array $id = [];
     private bool $madeTaxonomy = false;
 
     protected function _before(): void
     {
-        $this->feed = new ArticleFeed();
+        $this->feed = new ArticleFeed(new \template\desktop\family\services\DbArticleSource());
         $db = Yii::$app->db;
         $now = time();
         $this->madeTaxonomy = !(new Query())->from('{{%taxonomy}}')->where(['id' => ArticleFeed::TAXONOMY_ID])->exists();
@@ -52,6 +52,12 @@ class ArticleFeedTest extends Unit
             $this->id[$slug] = $articleId;
             $db->createCommand()->insert('{{%article_term}}', ['term_id' => $this->id[$term], 'article_id' => $articleId, 'data' => 1, 'created_at' => $now, 'updated_at' => $now])->execute();
         }
+        $this->afterFixtures();
+    }
+
+    # 12062026 Hook for the Redis twin of this test: index the rows above and swap the feed source.
+    protected function afterFixtures(): void
+    {
     }
 
     protected function _after(): void

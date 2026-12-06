@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace common\components\feed;
+
+use Yii;
+use yii\db\Connection;
+
+/**
+ * Queues FeedJobs on RabbitMQ (component `rmb`). Inside a DB transaction the push waits for COMMIT,
+ * so the worker never reads rows that are not visible yet; a rollback drops the pending jobs.
+ *
+ * @author Banh Vinh <apacheservices68@gmail.com>
+ */
+final class FeedPublisher
+{
+    /** @var array<string,array{0:string,1:string|int}> */
+    private static array $pending = [];
+    private static bool $hooked = false;
+
+    public static function push(string $kind, string|int $id = 0): void
+    {
+        $db = Yii::$app->db;
+        # 12062026 Same entity saved twice in one request/transaction is one job.
+        self::$pending["$kind:$id"] = [$kind, $id];
+        if ($db->getTransaction()?->getIsActive()) {
+            self::hook($db);
+            return;
+        }
+        self::flush();
+    }
+
+    public static function flush(): void
+    {
+        $jobs = self::$pending;
+        self::$pending = [];
+        foreach ($jobs as [$kind, $id]) {
+            Yii::$app->get('rmb')->push(new FeedJob(['kind' => $kind, 'id' => $id]));
+        }
+    }
+
+    public static function discard(): void
+    {
+        self::$pending = [];
+    }
+
+    private static function hook(Connection $db): void
+    {
+        if (self::$hooked) {
+            return;
+        }
+        self::$hooked = true;
+        $db->on(Connection::EVENT_COMMIT_TRANSACTION, static function () {
+            self::$hooked = false;
+            self::flush();
+        });
+        $db->on(Connection::EVENT_ROLLBACK_TRANSACTION, static function () {
+            self::$hooked = false;
+            self::discard();
+        });
+    }
+}

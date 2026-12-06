@@ -165,6 +165,7 @@ class Term extends \yii\db\ActiveRecord
     {
         return [
             TimestampBehavior::class,
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'term'],
             'cacheInvalidate' => [
                 'class'          => CacheInvalidateBehavior::class,
                 'cacheComponent' => 'cache',

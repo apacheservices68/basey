@@ -36,7 +36,9 @@ class App extends \yii\db\ActiveRecord
     public function behaviors()
     {
         return [
-            TimestampBehavior::class
+            TimestampBehavior::class,
+            # 12062026 Domain map lives in Redis too.
+            ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'apps', 'singleton' => true],
         ];
     }
 

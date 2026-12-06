@@ -29,6 +29,7 @@ class KeyStorageItem extends ActiveRecord
             [
                 'class' => TimestampBehavior::class,
             ],
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'key', 'idAttribute' => 'key'],
             'cacheInvalidate' => [
                 'class' => CacheInvalidateBehavior::class,
                 'cacheComponent' => 'cache',

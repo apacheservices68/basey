@@ -17,6 +17,11 @@ defined('YII_APP_BASE_PATH') or define('YII_APP_BASE_PATH', dirname(__DIR__));
 # 12062026 safeLoad() does not fail when .env is missing (CI), and never overrides real env vars.
 $dotenv = \Dotenv\Dotenv::createUnsafeImmutable(YII_APP_BASE_PATH);
 $dotenv->safeLoad();
+# 12062026 Unit tests always read MySQL and use an isolated feed key prefix, whatever .env says.
+foreach (['DATA_DRIVER' => 'db', 'DATA_PREFIX' => 'zyztest', 'FEED_S3_BUCKET' => 'feedtest', 'FEED_S3_ENDPOINT' => 'http://s3:9090', 'FEED_ES_URL' => 'http://elasticsearch:9200', 'FEED_SINKS' => 'redis'] as $k => $v) {
+    putenv("$k=$v");
+    $_ENV[$k] = $_SERVER[$k] = $v;
+}
 $dotenv->required(['TEST_DB_DSN', 'TEST_DB_USERNAME', 'TEST_DB_PASSWORD']);
 
 require YII_APP_BASE_PATH . '/common/helpers.php';

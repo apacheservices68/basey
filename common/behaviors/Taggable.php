@@ -208,8 +208,8 @@ class Taggable extends Behavior
             $class::updateAllCounters([$this->frequency => -1], ['in', $class::primaryKey(), $pks]);
         }
 
-        \Yii::info('Print parameter pivot table : '. print_r($pivot) , prnLog(__CLASS__,__METHOD__ , 'info'));
-        \Yii::info('Print parameter relation table : '. print_r($relation) , prnLog(__CLASS__,__METHOD__ , 'info'));
+        \Yii::info('Print parameter pivot table : '. print_r($pivot, true) , prnLog(__CLASS__,__METHOD__ , 'info'));
+        \Yii::info('Print parameter relation table : '. print_r($relation, true) , prnLog(__CLASS__,__METHOD__ , 'info'));
         \Yii::info('Print parameter primary key : '. $this->owner->getPrimaryKey() , prnLog(__CLASS__,__METHOD__ , 'info'));
 
         $this->owner->getDb()

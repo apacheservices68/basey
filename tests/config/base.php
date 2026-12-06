@@ -28,6 +28,25 @@ $config = [
             'port' => env('REDIS_PORT'),
             'database' => env('REDIS_DB'),
         ],
+        # 12062026 Tests use their own feed database and never talk to RabbitMQ: pushes are recorded in memory.
+        'feedRedis' => [
+            'class' => \yii\redis\Connection::class,
+            'hostname' => env('REDIS_HOST'),
+            'port' => env('REDIS_PORT'),
+            'database' => 15,
+        ],
+        'rmb' => [
+            'class' => \tests\common\_support\RecordingQueue::class,
+            # 12062026 AMQP-only options of the production queue are not properties of the recording double.
+            'as log' => new \yii\helpers\UnsetArrayValue(),
+            'port' => new \yii\helpers\UnsetArrayValue(),
+            'user' => new \yii\helpers\UnsetArrayValue(),
+            'host' => new \yii\helpers\UnsetArrayValue(),
+            'password' => new \yii\helpers\UnsetArrayValue(),
+            'vhost' => new \yii\helpers\UnsetArrayValue(),
+            'queueName' => new \yii\helpers\UnsetArrayValue(),
+            'driver' => new \yii\helpers\UnsetArrayValue(),
+        ],
     ],
 ];
 return $config;

@@ -81,6 +81,7 @@ class Block extends \yii\db\ActiveRecord
     {
         return [
             TimestampBehavior::class,
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'block'],
             'revision' => BlockRevisionBehavior::class,
             'cacheInvalidate' => [
                 'class'          => CacheInvalidateBehavior::class,

@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+namespace common\components\feed;
+
+use backend\modules\pb\models\pb\Block;
+use backend\modules\pb\models\pb\DynamicPage;
+use backend\modules\pb\models\pb\DynamicPageBlock;
+use common\components\app\AppRegistry;
+use common\components\feed\sinks\FeedSink;
+use common\components\feed\sinks\FeedSinks;
+use common\models\Article;
+use common\models\KeyStorageItem;
+use common\models\Term;
+use yii\db\Query;
+
+/**
+ * Builds the Redis read model from MySQL. It is only called by FeedJob (the RabbitMQ consumer),
+ * never from a web request.
+ *
+ * # 12062026 Every sync* is idempotent: it recomputes the whole entity, so a retried job is harmless.
+ *
+ * @author Banh Vinh <apacheservices68@gmail.com>
+ */
+final class FeedIndexer
+{
+    public const KIND_ARTICLE = 'article';
+    public const KIND_TERM = 'term';
+    public const KIND_PAGE = 'page';
+    public const KIND_BLOCK = 'block';
+    public const KIND_APPS = 'apps';
+    public const KIND_KEY = 'key';
+    public const KIND_FLUSH = 'flush';
+
+    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY];
+
+    private const PAGE_ACTIVE = 1;
+    private const PAGE_BLOCK_ACTIVE = 1;
+
+    /**
+     * @param FeedSink[] $sinks extra backends (S3, Elasticsearch) written after Redis, from FEED_SINKS
+     */
+    public function __construct(private readonly FeedStore $store, private readonly array $sinks = [])
+    {
+    }
+
+    public static function app(): self
+    {
+        return new self(FeedStore::app(), FeedSinks::fromEnv());
+    }
+
+    public function sync(string $kind, string|int $id): void
+    {
+        match ($kind) {
+            self::KIND_ARTICLE => $this->syncArticle((int)$id),
+            self::KIND_TERM => $this->syncTerm((int)$id),
+            self::KIND_PAGE => $this->syncPage((int)$id),
+            self::KIND_BLOCK => $this->syncBlock((int)$id),
+            self::KIND_APPS => $this->syncApps(),
+            self::KIND_KEY => $this->syncKey((string)$id),
+            self::KIND_FLUSH => $this->flush(),
+            default => throw new \InvalidArgumentException("Unknown feed kind: $kind"),
+        };
+    }
+
+    # 12062026 Article: card + full json, slug map, and membership in every term/taxonomy list.
+    public function syncArticle(int $id): void
+    {
+        $article = Article::findOne($id);
+        $s = $this->store;
+        $oldKeys = $s->members("m:$id");
+        $old = $s->getJson("art:$id");
+        $commands = [];
+        $newKeys = [];
+        $row = $card = null;
+
+        if ($article && (int)$article->status === Article::STATUS_PUBLISHED) {
+            $terms = $this->articleTerms($id);
+            $row = $article->attributes + ['_terms' => $terms, '_primary' => $this->primaryTermId($terms)];
+            $card = array_intersect_key($row, array_flip(['id', 'slug', 'title', 'excerpt', 'thumbnail_base_url', 'thumbnail_path', 'published_at', 'views', 'author_name', '_primary']));
+            $commands[] = $s->set("art:$id", $row);
+            $commands[] = $s->set("card:$id", $card);
+            $commands[] = ['HSET', [$s->key('artslug'), (string)$article->slug, (string)$id]];
+            if ($old && ($old['slug'] ?? '') !== $article->slug) {
+                $commands[] = ['HDEL', [$s->key('artslug'), (string)$old['slug']]];
+            }
+            foreach ($terms as $t) {
+                $newKeys[] = ['l:t:' . $t['term_id'], (int)$article->published_at];
+                $newKeys[] = ['v:t:' . $t['term_id'], (int)$article->views];
+                $newKeys[] = ['l:x:' . $t['taxonomy_id'], (int)$article->published_at];
+                $newKeys[] = ['v:x:' . $t['taxonomy_id'], (int)$article->views];
+            }
+        } else {
+            $commands[] = $s->del("art:$id", "card:$id");
+            if ($old) {
+                $commands[] = ['HDEL', [$s->key('artslug'), (string)($old['slug'] ?? '')]];
+            }
+        }
+
+        $names = array_unique(array_column($newKeys, 0));
+        foreach (array_diff($oldKeys, $names) as $stale) {
+            $commands[] = ['ZREM', [$s->key($stale), (string)$id]];
+        }
+        foreach ($newKeys as [$name, $score]) {
+            $commands[] = ['ZADD', [$s->key($name), (string)$score, (string)$id]];
+        }
+        $commands[] = $s->del("m:$id");
+        if ($names) {
+            $commands[] = ['SADD', array_merge([$s->key("m:$id")], $names)];
+        }
+        $s->atomic($commands);
+        foreach ($this->sinks as $sink) {
+            $row !== null ? $sink->putArticle($id, $row, $card) : $sink->removeArticle($id);
+        }
+    }
+
+    # 12062026 Term: plain attributes (feed readers) and the nested shape the legacy page layer expects.
+    public function syncTerm(int $id): void
+    {
+        $s = $this->store;
+        $old = $s->getJson("term:$id");
+        $term = Term::findOne($id);
+        $commands = [];
+        if ($old) {
+            $commands[] = $s->del("termslug:{$old['slug']}", "termfullslug:{$old['slug']}");
+        }
+        if ($term && (int)$term->status === Term::TERM_STATUS_ACTIVE) {
+            $plain = $term->attributes;
+            $full = $plain + ['children' => null];
+            $children = Term::find()->where(['parent' => $term->id, 'status' => Term::TERM_STATUS_ACTIVE])->asArray()->all();
+            $full['children'] = $children ?: null;
+            $full['parent'] = function_exists('getParents') ? getParents(Term::class, $term->parent, 'parent') : [];
+            $commands[] = $s->set("term:$id", $plain);
+            $commands[] = $s->set("termslug:{$term->slug}", $plain);
+            $commands[] = $s->set("termfull:$id", $full);
+            $commands[] = $s->set("termfullslug:{$term->slug}", $full);
+        } else {
+            $commands[] = $s->del("term:$id", "termfull:$id", "l:t:$id", "v:t:$id");
+        }
+        $s->atomic($commands);
+        foreach ($this->sinks as $sink) {
+            $term && (int)$term->status === Term::TERM_STATUS_ACTIVE ? $sink->putTerm($id, $plain) : $sink->removeTerm($id);
+        }
+    }
+
+    # 12062026 Page: detail by id and slug + its block placement list. Inactive pages disappear from Redis.
+    public function syncPage(int $id): void
+    {
+        $s = $this->store;
+        $old = $s->getJson("page:$id");
+        $page = DynamicPage::findOne($id);
+        $commands = [];
+        if ($old && isset($old['slug'])) {
+            $commands[] = $s->del("pageslug:{$old['slug']}");
+        }
+        if ($page && (int)$page->status === self::PAGE_ACTIVE) {
+            $data = $page->toArray();
+            $placement = DynamicPageBlock::find()->where(['page_id' => $id, 'status' => self::PAGE_BLOCK_ACTIVE])
+                ->orderBy(['block_order' => SORT_ASC])->asArray()->all();
+            $commands[] = $s->set("page:$id", $data);
+            $commands[] = $s->set("pageslug:{$page->slug}", $data);
+            $commands[] = $s->set("pageblocks:$id", ['rows' => array_map(static fn ($r) => ['region' => (int)$r['region'], 'block_id' => (int)$r['block_id']], $placement)]);
+        } else {
+            $commands[] = $s->del("page:$id", "pageblocks:$id");
+        }
+        $s->atomic($commands);
+    }
+
+    public function syncBlock(int $id): void
+    {
+        $block = Block::findOne($id);
+        $this->store->atomic([$block ? $this->store->set("block:$id", $block->toArray()) : $this->store->del("block:$id")]);
+    }
+
+    public function syncApps(): void
+    {
+        $this->store->atomic([$this->store->set('apps', ['map' => AppRegistry::domains(true)])]);
+        # 12062026 The apps entry doubles as the "feed has been built" marker for every backend.
+        foreach ($this->sinks as $sink) {
+            $sink->markBuilt();
+        }
+    }
+
+    private function flush(): void
+    {
+        $this->store->flush();
+        foreach ($this->sinks as $sink) {
+            $sink->flush();
+        }
+    }
+
+    public function syncKey(string $key): void
+    {
+        $row = (new Query())->from(KeyStorageItem::tableName())->where(['key' => $key])->one();
+        $this->store->atomic([$row ? $this->store->set("ks:$key", ['value' => $row['value']]) : $this->store->del("ks:$key")]);
+    }
+
+    /**
+     * @return array<int,array{term_id:int,taxonomy_id:int,data:int}>
+     */
+    private function articleTerms(int $articleId): array
+    {
+        $rows = (new Query())->select(['term_id' => 'at.term_id', 'taxonomy_id' => 't.taxonomy_id', 'data' => 'at.data'])
+            ->from('{{%article_term}} at')->innerJoin('{{%term}} t', 't.id = at.term_id')
+            ->where(['at.article_id' => $articleId, 't.status' => Term::TERM_STATUS_ACTIVE])->all();
+        return array_map(static fn ($r) => array_map('intval', $r), $rows);
+    }
+
+    # 12062026 article_term.data = 1 marks the primary term; fall back to any term.
+    private function primaryTermId(array $terms): int
+    {
+        usort($terms, static fn ($a, $b) => $b['data'] <=> $a['data']);
+        return (int)($terms[0]['term_id'] ?? 0);
+    }
+}

@@ -77,7 +77,7 @@ class FamilySeedersTest extends Unit
     public function testSeededArticlesAreReadableThroughTheFeed(): void
     {
         $this->articles()->seed(3);
-        $feed = new ArticleFeed();
+        $feed = new ArticleFeed(new \template\desktop\family\services\DbArticleSource());
         $this->assertSame(21, $feed->count(0));
         $term = $feed->termBySlug('giao-duc');
         $this->assertSame(3, $feed->count((int)$term->id));
