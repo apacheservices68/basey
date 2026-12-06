@@ -1,0 +1,40 @@
+/* ---- Gebo Admin blue theme ---- */
+    .navbar{
+        margin-bottom: 0px !important;
+    }
+    .navbar-inner {
+        background: #000;
+        -webkit-border-radius: 0px !important;
+        -moz-border-radius: 0px !important;
+        border-radius: 0px !important;
+        border:0px;
+    }
+    .navbar-inner-blue{
+        -webkit-border-radius: 0px !important;
+        -moz-border-radius: 0px !important;
+        border-radius: 0px !important;
+        background: #3993BA;
+        border:0px;
+        margin-bottom: 0px !important;
+    }
+    .navbar .nav > li > a {
+        color: #fff;
+    }
+    .navbar .nav > li:hover > a {
+        color:#fff;
+    }
+    /*.navbar .nav .active > a, .navbar .nav .active > a:hover {*/
+        /*background: #206484 !important;*/
+    /*}*/
+    .navbar .divider-vertical {
+        border-left-color:#2078A1;
+        border-right-color:#3497C2;
+    }
+    .dropdown-menu li > a:hover, .dropdown-menu .active > a,
+	.dropdown-menu .active > a:hover,
+    .nav-list > .active > a, .nav-list > .active > a:hover {
+        background: #48a6d2 !important;
+    }
+
+	.table thead th {background-color:#ececec}
+	.dataTables_wrapper th.sorting_asc,.dataTables_wrapper th.sorting_desc {background-color:#d4e3eb !important}

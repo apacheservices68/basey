@@ -1,0 +1,67 @@
+# Env
+/.env
+
+# Composer
+/vendor
+/packages
+composer.phar
+
+# JS
+node_modules
+spa/npm-debug.log
+spa/yarn-error.log
+
+# IDE
+.idea
+nbproject
+.buildpath
+.project
+.settings
+
+# windows thumbnail cache
+Thumbs.db
+
+# Mac DS_Store Files
+.DS_Store
+
+# phpunit
+phpunit.phar
+/phpunit.xml
+
+# Vagrant
+/.vagrant
+
+# Tests
+tests/codeception/*/_support/_generated/*
+docker/mysql/vol/
+# Codeception 5
+tests/Support/_generated/
+tests/_output/
+
+# Archives and backups
+*.tar.gz
+*.tar
+*.zip
+*.bak
+
+# Built / generated assets (rebuilt by webpack and the asset manager)
+/backend/web/bundle
+/frontend/web/bundle
+/backend/web/assets/*
+/frontend/web/assets/*
+
+# Runtime data and uploads
+/*/runtime/*
+/storage/cache/*
+/storage/web/source/*
+*.log
+
+# Local tooling
+/.claude/settings.local.json
+
+!/*/runtime/.gitkeep
+!/storage/cache/.gitkeep
+!/storage/web/source/.gitkeep
+!/backend/web/assets/.gitkeep
+!/frontend/web/assets/.gitkeep
+/docs/old/tto.wiki

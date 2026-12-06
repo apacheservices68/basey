@@ -1,0 +1,106 @@
+
+.fck-magazine {
+    box-sizing: border-box;
+    width: 700px;
+    margin: 0 auto;
+}
+.fck-magazine .wrapper-img {
+    margin-bottom: 25px;
+    position: relative;
+    overflow: hidden;
+}
+.fck-magazine .wrapper-img.img-left {
+    float: left;
+    width: 450px;
+    margin-left: -140px;
+    margin-right: 30px;
+    margin-top: 10px;
+}
+.fck-magazine .wrapper-img.img-right {
+    float: right;
+    width: 450px;
+    margin-right: -140px;
+    margin-left: 30px;
+    margin-top: 10px;
+}
+.fck-magazine p {
+    font-size: 17px;
+    line-height: 1.55;
+    margin-bottom: 25px;
+}
+.fck-magazine .wrapper-img.img-full, .wrapper-img.img-group-full, .wrapper-media.video-full {
+    margin-left: calc(50% - 50vw);
+    margin-right: calc(50% - 50vw);
+    max-width: 1000%;
+    width: auto;
+}
+.fck-magazine .wrapper-img.img-m {
+    margin-bottom: 25px;
+}
+.fck-magazine .wrapper-img.img-b {
+    margin-left: -140px;
+    margin-right: -140px;
+}
+.wrapper-media {
+    position: relative;
+    margin-bottom: 25px;
+}
+.wrapper-media.video-m {
+    height: 400px;
+    margin-bottom: 25px;
+}
+.wrapper-media.video-b{
+    height: 550px;
+    margin-left: -140px;
+    margin-right: -140px;
+}
+.fck-magazine .wrapper-img .image-description {
+    clear: both;
+    text-align: left;
+    font-size: 14px;
+    display: block;
+    color: #888;
+    max-width: 700px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-top: 5px;
+    line-height: 1.5;
+}
+.fck-magazine .wrapper-img img {
+    width: 100%;
+}
+.description{
+    width: 700px;
+    margin: auto;
+    text-align: left !important;
+    color: #888;
+    display: block;
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 15px !important;
+    font-style: normal;
+    line-height: 20px;
+    margin-top: 5px;
+}
+.img-2-fill {
+    float: left;
+    width: calc(50% - (2 * 2px));
+    margin: 2px;
+}
+.img-3-fill {
+    float: left;
+    width: calc((100% / 3) - (2 * 2px));
+    margin: 2px;
+}
+.fck-magazine  .wrapper-img img.fr-dii {
+    margin-left: 0px;
+    margin-right: 0px;
+    max-width: unset;
+    width: 100%;
+}
+.hightlight-top {
+    padding-top: 0px;
+}
+.wrapper-img .fancybox{
+    margin: 0;
+}

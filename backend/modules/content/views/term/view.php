@@ -1,0 +1,1 @@
+<?php echo \backend\modules\content\widgets\TermWidget::widget(['id' => q()->get('id')]);?>

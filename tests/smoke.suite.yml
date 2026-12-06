@@ -1,0 +1,9 @@
+# 12062026 Smoke tests over real HTTP against any deployed environment (docker, staging, prod).
+# Override with env vars: SMOKE_BASE_URL (default http://nginx) and per-app hosts.
+bootstrap: ../_bootstrap.php
+actor: SmokeTester
+modules:
+    enabled:
+        - Asserts
+        - PhpBrowser:
+            url: 'http://nginx'

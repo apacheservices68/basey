@@ -1,0 +1,7 @@
+# 12062026 Console app tests: run console actions in-process (no Yii2 web module needed).
+bootstrap: ../_bootstrap.php
+actor: ConsoleTester
+modules:
+    enabled:
+        - Asserts
+        - tests\common\_support\ConsoleHelper

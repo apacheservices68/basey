@@ -1,0 +1,40 @@
+<?php
+
+use yii\bootstrap5\ActiveForm;
+use yii\helpers\Html;
+
+/**
+ * @var $this      yii\web\View
+ * @var $model     \common\base\MultiModel
+ * @var $languages array
+ */
+
+?>
+
+<?php $form = ActiveForm::begin(); ?>
+
+<?php echo $form->field($model->getModel('source'), 'category')->textInput(['maxlength' => 32]) ?>
+
+<?php echo $form->field($model->getModel('source'), 'message')->textInput() ?>
+
+<?php if (!$model->getModel('source')->isNewRecord) { ?>
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3 class="card-title mb-0"><?php echo Yii::t('backend', 'Translations') ?></h3>
+        </div>
+        <div class="card-body">
+            <?php foreach ($languages as $language => $name) {
+                echo $form->field($model->getModel($language), 'translation')->textInput([
+                    'id' => $language . '-translation',
+                    'name' => $language . '[translation]',
+                ])->label($name);
+            } ?>
+        </div>
+    </div>
+<?php } ?>
+
+<div class="mb-3">
+    <?php echo Html::submitButton(Yii::t('backend', 'Save'), ['class' => 'btn btn-primary']) ?>
+</div>
+
+<?php ActiveForm::end(); ?>

@@ -1,0 +1,1 @@
+<?php echo \backend\modules\resource\components\ResourceCreateWidget::widget([]);?>

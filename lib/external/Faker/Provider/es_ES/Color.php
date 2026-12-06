@@ -1,0 +1,24 @@
+<?php
+
+namespace lib\external\Faker\Provider\es_ES;
+
+class Color extends \Faker\Provider\Color
+{
+    protected static $safeColorNames = array(
+        'amarillo',
+        'azul marino',
+        'azul',
+        'blanco',
+        'celeste',
+        'gris',
+        'lima',
+        'magenta',
+        'marrón',
+        'morado',
+        'negro',
+        'plata',
+        'turquesa',
+        'verde',
+        'verde oliva',
+    );
+}

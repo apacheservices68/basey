@@ -1,0 +1,27 @@
+{
+  "name": "zyz_external/wysiwyg-editor",
+  "description": "A beautiful jQuery WYSIWYG HTML rich text editor. High performance and modern design make it easy to use for developers and loved by users.",
+  "type": "package",
+  "keywords": [
+    "froala",
+    "froala-editor",
+    "froala-wysiwyg",
+    "html",
+    "text",
+    "editor",
+    "wysiwyg",
+    "jquery-plugin",
+    "rich editor",
+    "rich text editor",
+    "rte",
+    "javascript",
+    "jquery"
+  ],
+  "authors": [
+    {
+      "name": "Froala Labs",
+      "email": "support@froala.com"
+    }
+  ]
+}
+

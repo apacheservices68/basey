@@ -1,0 +1,41 @@
+.icon-caricature {
+    display: block;
+    width: 50px;
+    height: 50px;
+    background: url(../images/icon-caricature.png) 0 0 no-repeat; background-size: cover; vertical-align: middle; margin-right: 15px;
+}
+
+.social-bar li:first-child iframe {
+    padding: 0;
+    margin: 0;
+    max-width: 100px;
+    max-height: 22px;
+    border: none;
+}
+
+.following iframe{
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: 100%;
+    height: 24px;
+}
+
+
+.block-comment .btn-readmore-modal:hover {
+     color: #fff;
+}
+.li-vote-iframe{
+    margin-top: 2px;
+}
+.vote-iframe {
+    margin: 0 0 0 35%;
+    padding: 0;
+    border: none;
+    max-width: 100%;
+    max-height: 23px;
+}
+
+.video-title{
+    color: #333 !important;
+}

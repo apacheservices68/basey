@@ -1,0 +1,96 @@
+<?php
+use template\components\ttc\TtcHelpers;
+?>
+<!--Modal content Propensity-->
+<div class="modal modal__aside" id="contentModalPropensity" >
+    <div class="modal-dialog" role="document">
+        <div class="modal-content"> <!-- class gọi animation nè -->
+            <div class="modal-header">
+                <h4 class="modal-title">Tin Xu Hướng</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><i
+                        class="icon icon-close-popup"></i></button>
+            </div>
+            <div class="modal-body mt-3">
+                <?php if (!empty($data)) : ?>
+                    <?php foreach($data as $key=> $value) : ?>
+                        <?php
+                        $timeAgo = date('d/m/Y', $value['object_date']);
+                        $term = !empty($value['term_primary']) ? TtcHelpers::printTermObj($value['term_primary']) : "";
+                        $thumb = !empty($value['object_thumbnail']) ? echoImageRatio($value['object_thumbnail'], '475') : getImgDefaultTtc();
+                        $thumb_lazy = !empty($value['object_thumbnail']) ? echoImageRatio($value['object_thumbnail'], '15') : getImgDefaultTtc();
+                        $listChild = !empty($value['child_objects']) ? $value['child_objects'] : [];
+                        $cm_id = !empty($value['mapping_id']) ?  $value['mapping_id'] : $value['id'];
+                        $icon = TtcHelpers::checkIcon($value,'<i class="icon icon-video"></i>','<i class="icon icon-img" style="top: -123px;position: absolute;right: 15px;"></i>');
+                        ?>
+                        <article class="art-3 mb-4 pop">
+                            <h3><a href="<?=getLink($value["object_url"])?>" title=""><?= !empty($value['object_title']) ? $value['object_title'] : ''?></a></h3>
+                            <div class="outer-time">
+                                <a class="category" href="<?= !empty($term['slug']) ? $term['slug'] : '' ?>"><?= !empty($term['name']) ? $term['name'] : '' ?></a>
+<!--                                <span class="time"><i class="icon icon-clock"></i> --><?//= $timeAgo ?><!--</span>-->
+                            </div>
+                            <div class="outer-thumb">
+                                <a class="thumbs" href="<?=getLink($value["object_url"])?>">
+                                    <?php if (count($listChild)):?>
+                                        <div class="art__thumb-3">
+                                            <?php foreach ($listChild as $index => $image):?>
+                                                <?php
+                                                $thumb = !empty($image['resources']['images'][0]['resource_url']) ? echoImageRatio($image['resources']['images'][0]['resource_url'], '475') : getImgDefaultTtc();
+                                                $thumb_lazy = !empty($image['resources']['images'][0]['resource_url']) ? echoImageRatio($image['resources']['images'][0]['resource_url'], '15') : getImgDefaultTtc();
+                                                $src = getenv('VCC_ASSET_CDN') . '/' . getenv('RESOURCE_ALIAS') . '/sources/mimg/transparent.png';
+                                                $title = !empty($image['object_title']) ? $image['object_title'] : "";
+                                                ?>
+                                                <?php if ($index==2):?>
+                                                    <div class="art__thumb-item">
+                                                        <?=$icon?>
+                                                        <img class="lazyload" src="<?=$thumb_lazy?>"  data-original="<?= $thumb ?>" alt="<?=$title?>" style="background: url(<?=$src?>) center center no-repeat; background-size: cover;">
+                                                        <?php if (count($listChild) - ($index + 1) > 0):?>
+                                                            <span>+<?=count($listChild) - ($index + 1)?></span>
+                                                        <?php endif;?>
+                                                    </div>
+                                                    <?php break;?>
+                                                <?php else:?>
+                                                    <div class="art__thumb-item"><img class="lazyload" src="<?=$thumb_lazy?>"  data-original="<?= $thumb ?>" alt="<?=$title?>" style="background: url(<?=$src?>) center center no-repeat; background-size: cover;"></div>
+                                                <?php endif;?>
+                                            <?php endforeach;?>
+                                        </div>
+                                    <?php else:?>
+                                        <?= $icon?>
+                                        <img class="lazyload" src="<?=$thumb_lazy?>"  data-original="<?= $thumb ?>" alt="<?= !empty($value['object_title']) ? $value['object_title'] : ''?>">
+                                    <?php endif;?>
+                                </a>
+                            </div>
+                            <?php if (!empty($value['tags'])): ?>
+                                <ul class="slide-tags">
+                                    <?php foreach ($value['tags'] as $v) :
+                                        $list = z()->dbHelper->getListByTag($v['id'], 5,1, array(-1, time()), []);
+                                        if(!empty($list) && is_array($list)) :
+                                            $rand = array_rand($list);
+                                            $thumb = !empty($list[$rand]['object_thumbnail']) ? echoImageRatio($list[$rand]['object_thumbnail'], '60', $list[$rand]) : getImgDefaultTtc();
+                                            $tag_slug = TtcHelpers::printTagLink($v['tag_slug'], $v['id']);
+                                            $tag_name = TtcHelpers::printTagName($v['tag_name']);
+                                            ?>
+                                            <li class="slide-tags-item">
+                                                <img src="<?=$thumb?>>" alt="">
+                                                <a href="<?= !empty($tag_slug) ? $tag_slug : '' ?>"> <?= !empty($tag_name) ? $tag_name : '' ?></a>
+                                            </li>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <div class="detail-comment mt-3">
+                                <ul class="wrapper-comment cm-wrap" data-cm="<?=getKeyListCmNewest($cm_id)?>">
+                                </ul>
+                                <div class="comment-write comment-write-1">
+                                    <div class="txtarea-comment">
+                                        <span style="color: #00000070;">Viết bình luận</span>
+                                        <span class="btn-sticker"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    <?php endforeach;?>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>

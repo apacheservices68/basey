@@ -1,0 +1,11 @@
+# 12062026 Codeception 5 root config: suites live in tests/*.suite.yml, helpers in tests/Support.
+namespace: tests
+support_namespace: Support
+paths:
+    tests: tests
+    output: tests/_output
+    data: tests/_data
+    support: tests/Support
+settings:
+    colors: true
+    memory_limit: 1024M

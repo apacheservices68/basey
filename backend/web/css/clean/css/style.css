@@ -1,0 +1,167 @@
+body > .header .logo {
+  font-family: inherit;
+}
+body > .header .navbar .nav > li > a > .badge {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  font-size: 75%;
+}
+body .navbar-nav > .notifications-menu > .dropdown-menu > li .menu > li > a > .glyphicon,
+body .navbar-nav > .notifications-menu > .dropdown-menu > li .menu > li > a > .fa,
+body .navbar-nav > .notifications-menu > .dropdown-menu > li .menu > li > a > .ion {
+  background: none;
+  color: inherit;
+}
+body .user-panel > .info {
+  padding-left: 10px;
+}
+
+/*# sourceMappingURL=style.map *//*# sourceMappingURL=style.map */
+
+/* Page Block */
+#page-regions-list{margin:20px 0px 0px 0px;border-bottom:1px solid #CCC;padding:7px 0px 3px 0px;}
+#page-regions-list li{display:inline;margin-right:10px;}
+#page-regions-list li a{text-decoration:none;padding:7px 15px;}
+#page-regions-list li a.tab-current {border:1px solid #CCC;border-bottom:0px;font-weight:bold;color:#000;background:#fff;}
+/* Timeline loading */
+.timeline-item {
+  background: #fff;
+  border-radius: 3px;
+  padding: 12px;
+  margin: 0 auto;
+  max-width: 472px;
+  min-height: 100px;
+}
+@keyframes placeHolderShimmer{
+  0%{
+    background-position: -468px 0
+  }
+  100%{
+    background-position: 468px 0
+  }
+}
+.animated-background {
+  animation-duration: 1s;
+  animation-fill-mode: forwards;
+  animation-iteration-count: infinite;
+  animation-name: placeHolderShimmer;
+  animation-timing-function: linear;
+  background: #f6f7f8;
+  background: linear-gradient(to right, #eeeeee 8%, #dddddd 18%, #eeeeee 33%);
+  background-size: 800px 104px;
+  height: 96px;
+  position: relative;
+}
+.background-masker {
+  background: #fff;
+  position: absolute;
+}
+
+.background-masker.header-top,
+.background-masker.header-bottom,
+.background-masker.subheader-bottom {
+  top: 0;
+  left: 40px;
+  right: 0;
+  height: 10px;
+}
+
+.background-masker.header-left,
+.background-masker.subheader-left,
+.background-masker.header-right,
+.background-masker.subheader-right {
+  top: 10px;
+  left: 40px;
+  height: 8px;
+  width: 10px;
+}
+
+.background-masker.header-bottom {
+  top: 18px;
+  height: 6px;
+}
+
+.background-masker.subheader-left,
+.background-masker.subheader-right {
+  top: 24px;
+  height: 6px;
+}
+
+
+.background-masker.header-right,
+.background-masker.subheader-right {
+  width: auto;
+  left: 300px;
+  right: 0;
+}
+
+.background-masker.subheader-right {
+  left: 230px;
+}
+
+.background-masker.subheader-bottom {
+  top: 30px;
+  height: 10px;
+}
+
+.background-masker.content-top,
+.background-masker.content-second-line,
+.background-masker.content-third-line,
+.background-masker.content-second-end,
+.background-masker.content-third-end,
+.background-masker.content-first-end {
+  top: 40px;
+  left: 0;
+  right: 0;
+  height: 6px;
+}
+
+.background-masker.content-top {
+  height:20px;
+}
+
+.background-masker.content-first-end,
+.background-masker.content-second-end,
+.background-masker.content-third-end{
+  width: auto;
+  left: 380px;
+  right: 0;
+  top: 60px;
+  height: 8px;
+}
+
+.background-masker.content-second-line  {
+  top: 68px;
+}
+
+.background-masker.content-second-end {
+  left: 420px;
+  top: 74px;
+}
+
+.background-masker.content-third-line {
+  top: 82px;
+}
+
+.background-masker.content-third-end {
+  left: 300px;
+  top: 88px;
+}
+
+.select2-container--bootstrap .select2-selection--single{  padding-top: 10px;}
+.select2-dropdown .select2-search__field:focus, .select2-search--inline .select2-search__field:focus {  outline: none;  border: none;}
+
+.term_primary{  background: url(../img/flag.png);  height: 13px;  width: 16px;  display: inline-block;  margin-left: 5px;}
+.primary_term { color: #e80c0c; }
+.hide{ display:none;}
+.margin5{margin-right:10px;}
+.select2-container--krajee .select2-selection--multiple .select2-selection__choice { margin: 5px 0 5px 6px;padding: 0 18px 0 6px;position:relative;}
+.select2-selection__choice__remove{position:absolute;top:-2px;right:2px;}
+.red{color: red !important;border-color:red !important;}
+/* Filter controls */
+.filter-controls div.inner.time input {width: 100px;}
+.filter-controls div.inner.time i {vertical-align: middle; margin-left: 5px;}
+.filter_calendar{background: url("../img/calendar1.png"); width: 20px; height: 20px; display: inline-block;}
+.label-important, .badge-error { background: #C62626; }
+#filterForm .select2-container .select2-choice {border: none !important; padding: 0 0 0 0 ;height: 28px ;line-height: 28px;margin-left: -6px; margin-top : -2px;}

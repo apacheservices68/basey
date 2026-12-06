@@ -1,0 +1,10 @@
+# 12062026 Functional tests for the backend application (in-process requests, test DB, fixtures).
+bootstrap: ../_bootstrap.php
+actor: BackendTester
+modules:
+    enabled:
+        - Asserts
+        - Yii2:
+            configFile: 'tests/config/backend/functional.php'
+            transaction: false
+            cleanup: false

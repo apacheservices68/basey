@@ -1,0 +1,177 @@
+<?php
+
+namespace backend\modules\resource\models;
+
+use backend\modules\resource\components\UploadLocalStorage;
+use common\behaviors\ResourceBehavior;
+use common\models\User;
+use Yii;
+use yii\db\ActiveRecord;
+use yii\helpers\FileHelper;
+use yii2tech\ar\softdelete\SoftDeleteBehavior;
+use yii\helpers\Json;
+
+/**
+ * This is the model class for table "zyz_resource".
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $body
+ * @property string $path
+ * @property string $type
+ * @property int $created_at
+ * @property int $updated_at
+ * @property int $creator
+ * @property string $where
+ */
+class Resource extends ActiveRecord
+{
+
+    public function behaviors()
+    {
+        return [
+//            'softDeleteBehavior' => [
+//                'class' => SoftDeleteBehavior::className(),
+//                'softDeleteAttributeValues' => [
+//                    'isDeleted' => true
+//                ],
+//                'replaceRegularDelete' => true
+//            ],
+            'beforeDelete' => [
+                'class' => ResourceBehavior::class,
+                'path' => $this->path
+            ]
+        ];
+    }
+
+    public static function find()
+    {
+        return new ResourceQuery(get_called_class());
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public static function tableName()
+    {
+        return '{{%resource}}';
+    }
+
+    public function getUser()
+    {
+        return $this->hasOne(User::class, ['id'=>'creator']);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function rules()
+    {
+        return [
+            [['name', 'path', 'type'], 'required'],
+            [['body'], 'string'],
+            [['created_at', 'updated_at'], 'integer'],
+            [['name', 'path', 'type', 'where'], 'string', 'max' => 255],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function attributeLabels()
+    {
+        return [
+            'id' => 'ID',
+            'name' => 'Name',
+            'body' => 'Description',
+            'path' => 'Path',
+            'type' => 'Type',
+            'created_at' => 'Created',
+            'updated_at' => 'Updated',
+            'creator' => 'Author',
+            'where' => 'Storage',
+        ];
+    }
+
+    /**
+     * @param bool $insert
+     * @return bool
+     */
+    public function beforeSave($insert)
+    {
+        if(parent::beforeSave($insert))
+        {
+            if($insert == true)
+            {
+                $this->created_at = $this->updated_at = time();
+                if(!isConsole()){
+                    if(isset(z()->user->id)){
+                        $this->creator = z()->user->id;
+                    }else{
+                        $this->creator = 0;
+                    }
+
+                }
+            }
+            else
+            {
+                $this->updated_at = time();
+            }
+
+            return true;
+        }
+        return false;
+    }
+
+    public static function findByPk($id)
+    {
+        return Resource::find()->where('id = :id', [':id' => $id])->one();
+    }
+
+    /**
+     * @param bool $insert
+     * @param array $changedAttributes
+     */
+    public function afterSave($insert, $changedAttributes)
+    {
+//        if(!isConsole()){
+//            $role = z()->user->identity->getRoles();
+//            $msg = '';
+//            if(!isConsole() && $role != User::ROLE_ADMINISTRATOR)
+//                if($this->isNewRecord || $insert == TRUE)
+//                    $msg = z()->user->identity->username. t('backend', ' uploaded new resource file!');
+//                else $msg = z()->user->identity->username. t('backend', ' updated a resource file!');
+//            if($msg != '') {
+//                z()->redis->executeCommand('PUBLISH', [
+//                    'channel' => 'notification',
+//                    'message' => Json::encode(['message' => $msg])
+//                ]);
+//            }
+//        }
+        parent::afterSave($insert, $changedAttributes);
+    }
+
+
+    /**
+     * @return bool|void
+     */
+    public function beforeDelete()
+    {
+        $path = env('RESOURCE_DIR') .DIRECTORY_SEPARATOR .env('RESOURCE_ALIAS').DIRECTORY_SEPARATOR.env('RESOURCE_ALIAS_ORIGIN').DIRECTORY_SEPARATOR . $this->path;
+        if(file_exists($path)){
+            unlink($path);
+        }
+//        $local_upload = new UploadLocalStorage();
+//        $local_upload->deleteImageUpload($this->path);
+//        $role = z()->user->identity->getRoles();
+//        if ($role != User::ROLE_ADMINISTRATOR) {
+//            $msg = z()->user->identity->username. t('backend', ' deleted a resource file!');
+//
+//            z()->redis->executeCommand('PUBLISH', [
+//                'channel' => 'notification',
+//                'message' => Json::encode(['message' => $msg])
+//            ]);
+//        }
+        parent::beforeDelete(); // TODO: Change the autogenerated stub
+    }
+}

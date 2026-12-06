@@ -1,0 +1,171 @@
+{
+  "name": "yii2-starter-kit/yii2-starter-kit",
+  "description": "Zyz Application Template V3.0",
+  "keywords": [
+    "yii2",
+    "framework",
+    "start",
+    "cms",
+    "zyz",
+    "application template",
+    "yii2 advanced"
+  ],
+  "authors": [
+    {
+      "name": "Vinh Banh",
+      "email": "apacheservices68@gmail.com"
+    },
+    {
+      "name": "Victor Gonzalez",
+      "email": "victor@vgr.cl",
+      "homepage": "https://vgr.cl"
+    }
+  ],
+  "type": "project",
+  "license": "BSD-3-Clause",
+  "support": {
+    "issues": "https://github.com/yii2-starter-kit/yii2-starter-kit/issues?state=open",
+    "source": "https://github.com/yii2-starter-kit/yii2-starter-kit"
+  },
+  "require": {
+    "php": ">=8.3",
+    "ext-intl": "*",
+    "ext-gd": "*",
+    "yiisoft/yii2": "^2.0.52",
+    "yiisoft/yii2-authclient": "^2.0.0",
+    "yiisoft/yii2-bootstrap4": "^2.0",
+    "yiisoft/yii2-jui": "^2.0.0",
+    "yiisoft/yii2-debug": "^2.0.0",
+    "yii2-starter-kit/yii2-file-kit": "^2.1.0",
+    "asofter/yii2-imperavi-redactor": ">=0.0.3@dev",
+    "trntv/yii2-aceeditor": "^2.0",
+    "trntv/probe": "^1.0",
+    "trntv/yii2-glide": "*@dev",
+    "trntv/yii2-datetime-widget": "dev-master@dev",
+    "trntv/cheatsheet": "^0.1@dev",
+    "trntv/yii2-command-bus": "^3.0",
+    "intervention/image": "^2.1",
+    "vlucas/phpdotenv": "^5.0",
+    "npm-asset/html5shiv": "^3.0",
+    "npm-asset/flot": "^3.2",
+    "guzzlehttp/guzzle": "^7.0",
+    "alexantr/yii2-elfinder": "^1.3",
+    "yii2mod/yii2-swagger": "^1.1",
+    "rmrevin/yii2-fontawesome": "^3.4",
+    "kartik-v/yii2-widgets": "^3.4",
+    "enqueue/amqp-lib": "^0.10",
+    "aws/aws-sdk-php": "^3.14",
+    "mdmsoft/yii2-admin": "~2.0",
+    "zyz_external/wysiwyg-editor": "*@dev",
+    "creocoder/yii2-flysystem": "^0.10.0",
+    "league/flysystem-aws-s3-v3": "^1.0",
+    "ext-json": "*",
+    "ext-curl": "*",
+    "ext-redis": "*",
+    "zyz_external/counter": "@dev",
+    "yiisoft/yii2-redis": "^2.0",
+    "yiisoft/yii2-symfonymailer": "^4.0",
+    "npm-asset/fortawesome--fontawesome-free": "^5.15",
+    "yiisoft/yii2-bootstrap5": "^2.0",
+    "npm-asset/admin-lte": "^4.0@rc"
+  },
+  "require-dev": {
+    "yiisoft/yii2-gii": "^2.0.0",
+    "yiisoft/yii2-faker": "^2.0.0",
+    "codeception/codeception": "^5.0",
+    "codeception/verify": "^3.0",
+    "codeception/module-yii2": "^2.0",
+    "codeception/module-asserts": "^3.3",
+    "codeception/module-filesystem": "^3.0",
+    "codeception/module-phpbrowser": "^4.1",
+    "codeception/module-rest": "^3.4",
+    "codeception/module-db": "^3.2",
+    "codeception/module-cli": "^2.0",
+    "symfony/process": "^7.0"
+  },
+  "autoload": {
+    "files": [
+      "common/compat/LeagueUriQueryParser.php"
+    ]
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "tests\\": "tests/"
+    }
+  },
+  "suggest": {
+    "trntv/yii2-debug-xhprof": "dev-master@dev"
+  },
+  "config": {
+    "process-timeout": 1800,
+    "optimize-autoloader": true,
+    "allow-plugins": {
+      "yiisoft/yii2-composer": true,
+      "composer/installers": true
+    },
+    "platform": {
+      "php": "8.5"
+    },
+    "audit": {
+      "block-insecure": false
+    },
+    "vendor-dir": "packages"
+  },
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://asset-packagist.org"
+    },
+    {
+      "type": "path",
+      "url": "./lib/external/*"
+    },
+    {
+      "type": "path",
+      "url": "./lib/external/coderius/yii2-hit-counter",
+      "options": {
+        "symlink": true
+      }
+    },
+    {
+      "type": "path",
+      "url": "./lib/external/cm"
+    }
+  ],
+  "archive": {
+    "exclude": [
+      "docs"
+    ]
+  },
+  "scripts": {
+    "build:env": [
+      "cp .env.dist .env"
+    ],
+    "build:app": [
+      "@composer install",
+      "echo 'waiting for mysql' && sleep 10",
+      "php console/yii app/setup --interactive=0"
+    ],
+    "docker:start": [
+      "docker-compose up --force-recreate -d"
+    ],
+    "docker:cleanup": [
+      "docker-compose rm -fsv"
+    ],
+    "test:prepare": [
+      "php tests/bin/yii migrate/fresh --interactive=0",
+      "php tests/bin/yii migrate/up --interactive=0 --migrationPath=@backend/modules/pb/migrates"
+    ],
+    "test": [
+      "@test:prepare",
+      "codecept run --no-redirect"
+    ],
+    "docker:test": [
+      "docker compose up -d",
+      "docker compose exec -T db mysql -uroot -pzyz123 -e \"CREATE DATABASE IF NOT EXISTS `yii2-starter-kit-test` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\"",
+      "docker compose exec -T app composer test"
+    ]
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}

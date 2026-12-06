@@ -1,0 +1,10 @@
+# 12062026 Unit tests for shared code: db, redis, models, components.
+bootstrap: ../_bootstrap.php
+actor: CommonTester
+modules:
+    enabled:
+        - Asserts
+        - Yii2:
+            configFile: 'tests/config/common/unit.php'
+            part: [orm, fixtures]
+            cleanup: false

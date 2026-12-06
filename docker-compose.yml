@@ -1,0 +1,66 @@
+# 12062026 All services run in Docker: web, php-fpm, db, cache, queue, mail, node.
+services:
+  app:
+    build:
+      context: docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    # 12062026 Run as the host user so files created in the bind mount are never owned by root.
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./:/app
+    depends_on: [db, redis]
+    env_file: [.env]
+
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80"]
+    volumes:
+      - ./:/app
+      - ./docker/nginx/vhost.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [app]
+    # 12062026 *.internal names resolve inside the compose network (*.localhost always maps to loopback).
+    networks:
+      default:
+        aliases:
+          - yii2-starter-kit.internal
+          - afamily.yii2-starter-kit.internal
+          - backend.yii2-starter-kit.internal
+          - api.yii2-starter-kit.internal
+          - storage.yii2-starter-kit.internal
+
+  db:
+    image: mysql:lts
+    volumes:
+      - ./docker/mysql/vol:/var/lib/mysql
+      - ./docker/mysql/config.cnf:/etc/mysql/conf.d/config.cnf:ro
+    ports: ["3306:3306"]
+    environment:
+      MYSQL_ROOT_PASSWORD: zyz123
+      MYSQL_DATABASE: yii2-starter-kit
+      MYSQL_USER: ysk_dbu
+      MYSQL_PASSWORD: ysk_pass
+
+  redis:
+    image: redis:alpine
+
+  rabbitmq:
+    image: rabbitmq:management-alpine
+    ports: ["15672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: zyz
+      RABBITMQ_DEFAULT_PASS: zYz123@
+      RABBITMQ_DEFAULT_VHOST: media_hub
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]
+
+  node:
+    image: node:lts-alpine
+    working_dir: /app
+    volumes: [./:/app]
+    profiles: [tools]
+    command: "true"

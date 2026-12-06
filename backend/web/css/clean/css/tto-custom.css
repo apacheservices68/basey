@@ -1,0 +1,38 @@
+.loading_css3 {
+    width: 100%;
+    height: 100%;
+    top: 0px;
+    left: 0px;
+    position: fixed;
+    opacity: 0.5;
+    background-color: #000;
+    z-index: 99;
+    text-align: center;
+    padding-top: 300px;
+    display: none;
+}
+.loading_css3 .spinner {
+    position: absolute;
+    left: 50%;
+    width: 26px;
+    height: 26px;
+    -webkit-animation: spin 1s infinite linear;
+    -moz-animation: spin 1s infinite linear;
+    -o-animation: spin 1s infinite linear;
+    animation: spin 1s infinite linear;
+}
+.loading_css3 .mask {
+    width: 12px;
+    height: 12px;
+    overflow: hidden;
+}
+.loading_css3 .maskedCircle {
+    width: 20px;
+    height: 20px;
+    border-radius: 12px;
+    border: 3px solid white;
+}
+span.required {
+    color: red!important;
+    margin-left: 5px;
+}
