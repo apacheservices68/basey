@@ -4,6 +4,10 @@ Author: Banh Vinh <apacheservices68@gmail.com>
 
 ## 2026-12-07 — Resource tool rebuilt (backend/modules/resource)
 
+### Cleanup (2026-12-07)
+- Unused theme assets (`desktop/{ttcv2s,ttcv2,ttr,tl,ttc}`, `mobile/{ttcv2,ttc}`) packed into `asset/archive/asset-unused-themes.tar.xz` (git-ignored) and removed; see `docs/archived-assets.md`.
+- Removed the duplicate `lib/components/editor/froalar/wysiwyg` (the asset uses `lib/external/wysiwyg`) and the unused `backend/web/js/clean/js/genk.js`.
+
 ### Daily Nails site (2026-12-07)
 - New site `dailynail` (rawhtml layout, 10 pages, blocks split per section) built from a rebranded static theme; images registered in the Resource tool as jpg and served as webp. Console `dailynail/register-images|seed`, build scripts in `docs/dailynail-site/`, notes in `docs/dailynail-site.md`.
 - Own 404 page (header/footer kept, large gradient 404, blue/orange palette), centred header logo on mobile, social links and business hours from the owner's Facebook/Yelp pages.
