@@ -86,6 +86,9 @@ class Termable extends Behavior
             $this->term  = $this->owner->{$this->attributes};
         }
 
+        # 12072026 A multi-select with nothing chosen posts "" (a string), not an array; drop empty values so foreach never sees a string.
+        $this->terms = array_values(array_filter((array)$this->terms, static fn ($v) => $v !== '' && $v !== null));
+
         if (!$this->owner->getIsNewRecord()) {
             $this->beforeDelete($event);
         }
@@ -97,15 +100,22 @@ class Termable extends Behavior
         $updatedTags = [];
         $currentTime = time();
 
-        foreach ($this->terms as $name) {
+        # 12072026 One row per term: data 1 = primary (gốc), 0 = secondary (phụ). The primary term used to be written twice
+        # (once as 0 and once as 1) when it was also ticked in the terms list.
+        $primary = (int)$this->term;
+        foreach (array_unique(array_map('intval', $this->terms)) as $name) {
+            if ($name === $primary) {
+                continue;
+            }
             $term = $class::findOne([$this->findValue => $name]);
             $updatedTags[] = $term;
-            $rows[] = [(int)$name ,$this->owner->getPrimaryKey() , 0];
+            $rows[] = [$name, $this->owner->getPrimaryKey(), 0];
         }
 
-        // Term
-        if(count($rows)) {
-            $rows[count($rows)] = [(int)$this->term,$this->owner->getPrimaryKey() , 1];
+        # 12072026 The primary term is saved even when it was not ticked in the list; no primary chosen means no primary row.
+        if ($primary > 0) {
+            $updatedTags[] = $class::findOne([$this->findValue => $primary]);
+            $rows[] = [$primary, $this->owner->getPrimaryKey(), 1];
         }
         if (!empty($rows)) {
             $this->owner->getDb()

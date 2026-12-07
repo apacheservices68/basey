@@ -31,7 +31,7 @@ use yii\helpers\StringHelper;
         ) ?>
 
         <p class="card-text">
-            <?php echo StringHelper::truncate(HtmlPurifier::process($model->body), 400, '...', null, true) ?>
+            <?php echo StringHelper::truncate(HtmlPurifier::process(\common\components\resource\ResourceUrlCodec::default()->expand($model->html())), 400, '...', null, true) ?>
         </p>
 
         <?php echo Html::a(
@@ -53,7 +53,7 @@ use yii\helpers\StringHelper;
 
         <div>
             <?php echo Html::a(
-                Html::encode($model->category->title),
+                Html::encode($model->category->title ?? ''),
                 ['article/index', 'ArticleSearch[category_id]' => $model->category_id],
                 ['class' => ['btn', 'btn-outline-secondary', 'btn-sm']]
             ) ?>

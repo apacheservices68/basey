@@ -23,7 +23,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'published_at' => Yii::$app->formatter->asDate($model->published_at),
                 'author' => $model->author->getPublicIdentity(),
                 'category' => Html::a(
-                    Html::encode($model->category->title),
+                    Html::encode($model->category->title ?? ''),
                     ['article/index', 'ArticleSearch[category_id]' => $model->category_id],
                     ['class' => ['btn', 'btn-outline-secondary', 'btn-sm']]
                 )
@@ -51,7 +51,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <hr>
         <?php endif; ?>
 
-        <?php echo HtmlPurifier::process($model->body) ?>
+        <?php echo HtmlPurifier::process(\common\components\resource\ResourceUrlCodec::default()->expand($model->html())) ?>
 
         <?php if (!empty($model->articleAttachments)): ?>
             <h3><?php echo Yii::t('frontend', 'Attachments') ?></h3>
