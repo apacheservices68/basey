@@ -135,6 +135,11 @@ final class FeedIndexer
         }
     }
 
+    public static function scopedSlugKey(int $taxonomyId, string $slug): string
+    {
+        return "termslug:$taxonomyId:$slug";
+    }
+
     # 12062026 Term: plain attributes (feed readers) and the nested shape the legacy page layer expects.
     public function syncTerm(int $id): void
     {
@@ -143,7 +148,12 @@ final class FeedIndexer
         $term = Term::findOne($id);
         $commands = [];
         if ($old) {
-            $commands[] = $s->del("termslug:{$old['slug']}", "termfullslug:{$old['slug']}");
+            # 12072026 The scoped key (taxonomy + slug) is exclusive to this term; the legacy slug-only keys are shared by
+            # same-slug terms of other taxonomies, so they are removed only while they still point at this term.
+            $commands[] = $s->del(self::scopedSlugKey((int)$old['taxonomy_id'], $old['slug']));
+            foreach (["termslug:{$old['slug']}", "termfullslug:{$old['slug']}"] as $legacy) {
+                (int)($s->getJson($legacy)['id'] ?? 0) === $id && $commands[] = $s->del($legacy);
+            }
         }
         if ($term && (int)$term->status === Term::TERM_STATUS_ACTIVE) {
             $plain = $term->attributes;
@@ -153,6 +163,8 @@ final class FeedIndexer
             $full['parent'] = function_exists('getParents') ? getParents(Term::class, $term->parent, 'parent') : [];
             $commands[] = $s->set("term:$id", $plain);
             $commands[] = $s->set("termslug:{$term->slug}", $plain);
+            # 12072026 Slugs are unique per taxonomy only, so readers of one site look terms up by taxonomy + slug.
+            $commands[] = $s->set(self::scopedSlugKey((int)$term->taxonomy_id, $term->slug), $plain);
             $commands[] = $s->set("termfull:$id", $full);
             $commands[] = $s->set("termfullslug:{$term->slug}", $full);
         } else {

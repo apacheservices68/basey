@@ -65,20 +65,28 @@ final class S3Sink implements FeedSink
         $this->store->delete($keys);
     }
 
+    public static function scopedSlug(int $taxonomyId, string $slug): string
+    {
+        return "termslug/$taxonomyId/$slug";
+    }
+
     public function putTerm(int $id, array $term): void
     {
         $old = $this->store->getJson("term/$id");
         $this->store->putJson("term/$id", $term);
         $this->store->putJson('termslug/' . $term['slug'], $term);
-        if ($old && $old['slug'] !== $term['slug']) {
-            $this->store->delete(['termslug/' . $old['slug']]);
+        # 12072026 Slug is unique per taxonomy only; readers of one site use taxonomy + slug.
+        $this->store->putJson(self::scopedSlug((int)$term['taxonomy_id'], $term['slug']), $term);
+        if ($old && ($old['slug'] !== $term['slug'] || (int)$old['taxonomy_id'] !== (int)$term['taxonomy_id'])) {
+            $this->store->delete([self::scopedSlug((int)$old['taxonomy_id'], $old['slug'])]);
+            $old['slug'] !== $term['slug'] && $this->store->delete(['termslug/' . $old['slug']]);
         }
     }
 
     public function removeTerm(int $id): void
     {
         $old = $this->store->getJson("term/$id");
-        $this->store->delete(array_filter(["term/$id", $old ? 'termslug/' . $old['slug'] : null]));
+        $this->store->delete(array_filter(["term/$id", $old ? 'termslug/' . $old['slug'] : null, $old ? self::scopedSlug((int)$old['taxonomy_id'], $old['slug']) : null]));
     }
 
     public function markBuilt(): void

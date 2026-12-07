@@ -36,7 +36,7 @@ final class S3ArticleSource implements ArticleSource
 
     public function termBySlug(string $slug): ?Term
     {
-        return $this->hydrateTerm($this->store->getJson("termslug/$slug"));
+        return $this->hydrateTerm($this->store->getJson(S3Sink::scopedSlug(ArticleFeed::TAXONOMY_ID, $slug)));
     }
 
     public function list(int $termId, int $limit, int $offset, string $order): array

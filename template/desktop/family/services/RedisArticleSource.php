@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace template\desktop\family\services;
 
+use common\components\feed\FeedIndexer;
 use common\components\feed\FeedStore;
 use common\models\Article;
 use common\models\Term;
@@ -30,7 +31,8 @@ final class RedisArticleSource implements ArticleSource
 
     public function termBySlug(string $slug): ?Term
     {
-        return $this->hydrateTerm($this->store->getJson("termslug:$slug"));
+        # 12072026 Same slug may exist in other taxonomies; this site only reads its own.
+        return $this->hydrateTerm($this->store->getJson(FeedIndexer::scopedSlugKey(ArticleFeed::TAXONOMY_ID, $slug)));
     }
 
     public function list(int $termId, int $limit, int $offset, string $order): array

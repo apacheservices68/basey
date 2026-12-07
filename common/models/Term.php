@@ -56,8 +56,9 @@ class Term extends \yii\db\ActiveRecord
             [['name'], 'string'],
             [['description'],'string'],
             [['slug'], 'string'],
-            [['slug'],'unique'],
-            [['order', 'status', 'parent'], 'integer'],
+            # 12072026 A slug is unique inside its taxonomy only (blocks and menus use the term id).
+            [['slug'], 'unique', 'targetAttribute' => ['slug', 'taxonomy_id'], 'message' => 'This slug is already used in this taxonomy.'],
+            [['order', 'status', 'parent', 'taxonomy_id'], 'integer'],
         ];
     }
 
