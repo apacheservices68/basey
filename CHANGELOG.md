@@ -4,6 +4,10 @@ Author: Banh Vinh <apacheservices68@gmail.com>
 
 ## 2026-12-07 — Resource tool rebuilt (backend/modules/resource)
 
+### Daily Nails site (2026-12-07)
+- New site `dailynail` (rawhtml layout, 10 pages, blocks split per section) built from a rebranded static theme; images registered in the Resource tool as jpg and served as webp. Console `dailynail/register-images|seed`, build scripts in `docs/dailynail-site/`, notes in `docs/dailynail-site.md`.
+- Raw HTML blocks accept `{{env:PUBLIC_*}}` placeholders; nginx serves `/dailynail/` assets with CORS.
+
 ### Hit counter (2026-12-07)
 - New pixel counter: `common/components/hit/*`, endpoint `hit/web/index.php` (domain `dt.*`), console `hit/listen|flush|flush-loop|status`, docker services `hit-worker` and `hit-flush`, Redis database `REDIS_DB_HIT`. Details in `docs/hit-counter.md`.
 - afamily article page carries the pixel and shows the view count.

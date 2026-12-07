@@ -35,6 +35,13 @@ class RawHtml extends FamilyBlock
 
     protected function renderBlock(): string
     {
-        return $this->render('html', ['html' => (string)$this->html]);
+        return $this->render('html', ['html' => $this->withEnv((string)$this->html)]);
+    }
+
+    # 12072026 `{{env:PUBLIC_NAME}}` is replaced by the environment value, so ids such as the analytics tag live in .env.
+    # Only names starting with PUBLIC_ are readable; a block author must never be able to print a secret.
+    private function withEnv(string $html): string
+    {
+        return (string)preg_replace_callback('/\{\{env:(PUBLIC_[A-Z0-9_]+)\}\}/', static fn (array $m): string => (string)env($m[1], ''), $html);
     }
 }
