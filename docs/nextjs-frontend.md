@@ -46,7 +46,7 @@ Khi port layout React (family, news) cần chọn đường dẫn theo layout (m
 ## Quy tắc: trình duyệt không gọi thẳng API PHP
 Trình duyệt -> Next (route handler trung gian, có cache và giới hạn tốc độ) -> API v2 (chỉ trong mạng nội bộ).
 Tính năng tương tác (tìm kiếm, xem thêm) phải qua route handler trong `web-next/`, không gọi `api.*` từ client component.
-Local giữ API mở (CORS `*`) có chủ đích; trước khi lên production phải đóng CORS, chỉ cho mạng nội bộ truy cập API, thêm `limit_req` và cache nginx cho `/v2/`.
+CORS của v2 đã đóng và nginx cache `/v2/` 5 giây (07/12/2026). Trước khi lên production: chỉ cho mạng nội bộ truy cập API và thêm `limit_req` cho `/v2/`.
 
 ## Chưa làm
 Worker gọi `/api/revalidate` sau mỗi job, image production (Dockerfile, `output: standalone` đã bật), layout `family` và `news`, tìm kiếm, tag, sitemap.

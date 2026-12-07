@@ -8,13 +8,15 @@ API **chỉ đọc**, công khai, trả JSON. Dữ liệu lấy từ Redis read 
 Module: `api/modules/v2`. Lớp đọc: `common/components/feed/FeedReader.php`. Ghép trang: `common/components/pageblock/PagePayload.php`.
 `v1` (REST trên MySQL) giữ nguyên. URL local: `http://api.yii2-starter-kit.localhost` (trong docker: `http://api.yii2-starter-kit.internal`).
 
-> **Quy tắc:** API này không được gọi trực tiếp từ trình duyệt; phải đi qua lớp trung gian (route handler của Next.js). CORS `*` chỉ để dev local. Xem `CLAUDE.md` và `docs/nextjs-frontend.md`.
+> **Quy tắc:** API này không được gọi trực tiếp từ trình duyệt; phải đi qua lớp trung gian (route handler của Next.js). Không có CORS (đã đóng 07/12/2026): trình duyệt gọi sang sẽ bị chặn, chỉ server Next.js gọi được. Xem `CLAUDE.md` và `docs/nextjs-frontend.md`.
 
 ## Quy ước chung
-- Chỉ `GET` và `HEAD`; phương thức khác trả 405. CORS cho phép mọi origin (nội dung công khai).
+- Chỉ `GET` và `HEAD`; phương thức khác trả 405. Không gửi header CORS.
 - Mọi phản hồi 200 có `ETag` và `Cache-Control: public, max-age=5, stale-while-revalidate=60`. Gửi `If-None-Match` để nhận 304.
 - Không tìm thấy: 404 `{"error": "..."}`. (Đường dẫn không tồn tại trong app api đang trả 500, hành vi cũ của app, không phải v2.)
 - Site được xác định bằng `host` (domain công khai, bảng `zyz_app`) hoặc `app` (slug của app, tiện cho dev).
+
+- nginx cache `/v2/` **5 giây** (`docker/nginx/vhost.conf`, vùng `apiv2`): bỏ `Set-Cookie` và `Expires` của PHP để cache được, header `X-Cache-Status` = MISS/HIT/EXPIRED/UPDATING. Một request làm mới, các request khác nhận bản cũ (`fastcgi_cache_lock`, `use_stale updating`). v1 không bị cache.
 
 ## Endpoint
 
