@@ -59,4 +59,4 @@ Note: composer `vendor-dir` is `packages/`; `vendor/` is only an old archive.
 - Upstream yii2-starter-kit merge is ON HOLD.
 
 ## Layout
-`api/ backend/ frontend/ console/` apps · `common/` shared · `lib/` custom components and local packages (`lib/external/*`) · `docker/` images/config · `tests/` Codeception.
+`api/ backend/ frontend/ console/` PHP apps · `web-next/` Next.js frontend (reads the API v2, see `docs/nextjs-frontend.md`) · `common/` shared · `lib/` custom components and local packages (`lib/external/*`) · `docker/` images/config · `tests/` Codeception.
