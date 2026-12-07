@@ -15,6 +15,8 @@ use Yii;
  */
 class FeedRabbitMqRoundTripTest extends Unit
 {
+    private const QUEUE = 'zyz_tests_roundtrip';
+
     private FeedStore $store;
 
     protected function _before(): void
@@ -26,6 +28,21 @@ class FeedRabbitMqRoundTripTest extends Unit
     protected function _after(): void
     {
         $this->store->flush();
+        $this->dropQueue();
+    }
+
+    # 12072026 The consumer is stopped by an exception before it acks, so the job returns to the queue; without this every run left one more message behind.
+    private function dropQueue(): void
+    {
+        try {
+            $connection = new \PhpAmqpLib\Connection\AMQPStreamConnection(
+                (string)getenv('QUEUE_HOST'), (int)getenv('QUEUE_PORT'), (string)getenv('QUEUE_USER'), (string)getenv('QUEUE_AUTH'), (string)getenv('QUEUE_VHOST'),
+            );
+            $connection->channel()->queue_delete(self::QUEUE);
+            $connection->close();
+        } catch (\Throwable) {
+            # 12072026 Broker not reachable: the test was skipped anyway.
+        }
     }
 
     public function testJobTravelsThroughRabbitMqIntoRedis(): void
@@ -33,7 +50,7 @@ class FeedRabbitMqRoundTripTest extends Unit
         $real = require YII_APP_BASE_PATH . '/common/config/base.php';
         $config = $real['components']['rmb'];
         # 12062026 A private queue name so this test never steals messages of the real worker.
-        $config['queueName'] = 'zyz_tests_roundtrip';
+        $config['queueName'] = self::QUEUE;
         /** @var \yii\queue\amqp_interop\Queue $queue */
         try {
             $queue = Yii::createObject($config);
