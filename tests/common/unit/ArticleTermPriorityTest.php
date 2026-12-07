@@ -144,4 +144,28 @@ class ArticleTermPriorityTest extends Unit
 
         $this->assertSame([$a => ['data' => 1, 'priority' => 1], $b => ['data' => 0, 'priority' => 3]], $this->rows($article));
     }
+
+    # 12072026 The form shows the stored rows of a saved article: all terms, the primary and each priority.
+    public function testFormStateReadsStoredRows(): void
+    {
+        [$a, $b] = [$this->terms['a'], $this->terms['b']];
+        $article = $this->article(['terms' => [$a, $b], 'term' => $b, 'termPriority' => [$a => 1, $b => 2]]);
+
+        $state = Article::findOne($article->id)->termFormState();
+        $this->assertEqualsCanonicalizing([$a, $b], $state['terms']);
+        $this->assertSame($b, $state['primary']);
+        $this->assertSame([$a => 1, $b => 2], $state['priorities']);
+    }
+
+    # 12072026 After a failed submit the form shows what was posted; the primary is always among the terms.
+    public function testFormStateShowsPostedValues(): void
+    {
+        [$a, $b] = [$this->terms['a'], $this->terms['b']];
+        $article = new Article(['terms' => [$a], 'term' => $b, 'termPriority' => [$b => '3', $a => '9']]);
+
+        $state = $article->termFormState();
+        $this->assertEqualsCanonicalizing([$a, $b], $state['terms']);
+        $this->assertSame($b, $state['primary']);
+        $this->assertSame([$b => 3, $a => 0], $state['priorities']);
+    }
 }

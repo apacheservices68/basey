@@ -157,6 +157,48 @@ class Termable extends Behavior
     }
 
     /**
+     * What the article form shows: every chosen term id, the primary term id and the priority of each term.
+     * After a failed submit the posted values are shown again; otherwise the stored rows are.
+     *
+     * @return array{terms:int[],primary:int,priorities:array<int,int>}
+     */
+    public function termFormState(): array
+    {
+        $submitted = $this->terms !== null || $this->term !== null;
+        $state = $submitted ? $this->submittedState() : $this->storedState();
+        $state['terms'] = array_values(array_unique($state['terms']));
+        return $state;
+    }
+
+    private function submittedState(): array
+    {
+        $primary = (int)$this->term;
+        $terms = array_map('intval', array_filter((array)$this->terms, static fn ($v) => $v !== '' && $v !== null));
+        $primary > 0 && $terms[] = $primary;
+        $priorities = [];
+        foreach ((array)$this->termPriority as $termId => $value) {
+            $priorities[(int)$termId] = TermPriorityLevels::app()->clamp($value);
+        }
+        return ['terms' => $terms, 'primary' => $primary, 'priorities' => $priorities];
+    }
+
+    private function storedState(): array
+    {
+        $state = ['terms' => [], 'primary' => 0, 'priorities' => []];
+        if ($this->owner->getIsNewRecord()) {
+            return $state;
+        }
+        $rows = (new Query())->select(['term_id', 'data', 'priority'])->from('{{%article_term}}')
+            ->where(['article_id' => $this->owner->getPrimaryKey()])->all($this->owner->getDb());
+        foreach ($rows as $row) {
+            $state['terms'][] = (int)$row['term_id'];
+            $state['priorities'][(int)$row['term_id']] = (int)$row['priority'];
+            (int)$row['data'] === 1 && $state['primary'] = (int)$row['term_id'];
+        }
+        return $state;
+    }
+
+    /**
      * Form-level rules for the posted terms: a primary term is required once any term is chosen, and every
      * posted priority must be a whole number inside the site levels.
      *

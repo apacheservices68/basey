@@ -164,16 +164,7 @@ use rmrevin\yii\fontawesome\FAS;
 			<div class="card-body">
 				<h5 class="card-title"><?php echo t('backend', 'Utilities'); ?></h5>
 				<br>
-                <?php echo $form->field($model, 'terms')->dropDownList(\yii\helpers\ArrayHelper::map(
-                    $terms,
-                    'id',
-                    'name'
-                ), ['prompt' => t('backend', 'No choice'), 'multiple' => true]) ?>
-                <?php echo $form->field($model, 'term')->dropDownList(\yii\helpers\ArrayHelper::map(
-                    $terms,
-                    'id',
-                    'name'
-                ), ['prompt' => t('backend', 'No choice')]) ?>
+                <?php echo $this->render('_terms', ['model' => $model, 'terms' => $terms]) ?>
 
                 <?php echo $form->field($model, 'views')->input('number', ['min' => 0]) ?>
                 <?php echo $form->field($model, 'priority')->dropDownList(\common\components\data\ConstantDefine::getAvailablePriorities(), ['prompt' => t('backend', 'No choice')]) ?>

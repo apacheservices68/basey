@@ -95,14 +95,17 @@ erDiagram
     ARTICLE_META {
         bigint id PK
         bigint article_id
-        string meta_key
+        string meta_key "unique with article_id"
+        string value_type "string or int"
         longtext meta_value
+        bigint meta_int "indexed copy of numeric keys"
     }
     ARTICLE_TERM {
         bigint id PK
         bigint article_id
         bigint term_id
-        smallint data
+        smallint data "1 primary term, 0 secondary"
+        tinyint priority "0 normal, 1..N per site, index with term_id"
     }
     TERM {
         bigint id PK
