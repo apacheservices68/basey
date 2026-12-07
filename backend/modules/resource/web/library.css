@@ -1,0 +1,52 @@
+/* 12072026 Media library: grid + detail panel. Works standalone and inside the editor dialog. */
+.rs-app { display: flex; gap: 1rem; align-items: flex-start; min-height: 60vh; }
+.rs-main { flex: 1 1 auto; min-width: 0; }
+.rs-detail { flex: 0 0 340px; max-width: 340px; position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow: auto; border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .5rem; padding: .75rem; background: var(--bs-body-bg, #fff); }
+.rs-filters { display: grid; grid-template-columns: minmax(160px, 2fr) repeat(4, minmax(110px, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+.rs-drop { border: 2px dashed var(--bs-border-color, #ced4da); border-radius: .5rem; padding: .9rem; text-align: center; color: var(--bs-secondary-color, #6c757d); transition: background .15s, border-color .15s; }
+.rs-drop.over { background: rgba(13, 110, 253, .08); border-color: #0d6efd; color: #0d6efd; }
+.rs-drop-hint { font-size: .8rem; margin-top: .25rem; }
+.rs-queue { margin: .5rem 0; display: grid; gap: .35rem; }
+.rs-q { display: grid; grid-template-columns: 1fr 140px; gap: .5rem; align-items: center; font-size: .85rem; }
+.rs-q .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-q .progress { height: .6rem; }
+.rs-q.err .name { color: #dc3545; }
+.rs-summary { font-size: .85rem; color: var(--bs-secondary-color, #6c757d); margin: .5rem 0; }
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.rs-card { position: relative; border: 2px solid transparent; border-radius: .5rem; background: var(--bs-tertiary-bg, #f1f3f5); cursor: pointer; overflow: hidden; }
+.rs-card:hover { border-color: #adb5bd; }
+.rs-card.active { border-color: #0d6efd; }
+.rs-card.selected::after { content: "✓"; position: absolute; top: .3rem; right: .3rem; width: 1.5rem; height: 1.5rem; line-height: 1.5rem; text-align: center; border-radius: 50%; background: #198754; color: #fff; font-weight: 700; }
+.rs-thumb { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: #e9ecef; }
+.rs-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rs-thumb .rs-ico { font-size: 2.2rem; }
+.rs-card .rs-cap { padding: .3rem .5rem; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs-pick { position: absolute; top: .3rem; left: .3rem; width: 1.3rem; height: 1.3rem; accent-color: #198754; }
+.rs-empty { text-align: center; padding: 2rem; color: var(--bs-secondary-color, #6c757d); }
+.rs-sentinel { height: 1px; }
+.rs-detail .rs-preview { text-align: center; background: #e9ecef; border-radius: .4rem; padding: .4rem; margin-bottom: .6rem; }
+.rs-detail .rs-preview img, .rs-detail .rs-preview video { max-width: 100%; max-height: 240px; border-radius: .25rem; }
+.rs-detail .rs-preview audio { width: 100%; }
+.rs-detail label { font-size: .78rem; color: var(--bs-secondary-color, #6c757d); margin: .4rem 0 .15rem; display: block; }
+.rs-detail .rs-meta { font-size: .78rem; color: var(--bs-secondary-color, #6c757d); }
+.rs-detail .rs-actions { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .7rem; }
+.rs-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: .9rem; align-items: center; padding: .6rem 1rem; background: var(--bs-body-bg, #fff); border-top: 1px solid var(--bs-border-color, #dee2e6); box-shadow: 0 -2px 8px rgba(0, 0, 0, .08); }
+.rs-bar label { display: flex; gap: .35rem; align-items: center; margin: 0; font-size: .85rem; }
+.rs-bar #rs-count { margin-right: auto; font-weight: 600; }
+/* 12072026 Room for the Yii debug toolbar (bottom-right in dev) and for the dialog's close button (top-right). */
+.rs-embed { padding-bottom: 4.5rem; }
+.rs-embed .rs-filters { margin-right: 2.5rem; }
+.rs-bar { padding-right: 6rem; }
+.rs-modal { position: fixed; inset: 0; z-index: 1080; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.rs-modal[hidden] { display: none; }
+.rs-modal-box { width: min(960px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--bs-body-bg, #fff); border-radius: .6rem; overflow: hidden; }
+.rs-modal-head { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
+.rs-crop-stage { height: min(60vh, 520px); background: #222; }
+.rs-crop-stage img { display: block; max-width: 100%; }
+.rs-modal-tools { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .7rem 1rem; border-top: 1px solid var(--bs-border-color, #dee2e6); }
+.rs-crop-info { font-size: .8rem; color: var(--bs-secondary-color, #6c757d); }
+@media (max-width: 900px) {
+    .rs-app { flex-direction: column; }
+    .rs-detail { flex-basis: auto; max-width: none; width: 100%; position: static; max-height: none; }
+    .rs-filters { grid-template-columns: 1fr 1fr; }
+}

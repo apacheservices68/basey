@@ -1,29 +1,16 @@
-<!-- Modal -->
-<div class="modal fade" id="new-resource" tabindex="-1" role="dialog" aria-labelledby="new-resourceLabel" aria-hidden="true">
-    <div class="modal-dialog dialog-iframe">
-        <div class="modal-content content-iframe">
-            <div class="modal-header">
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-<!--                <h4 class="modal-title" id="new-resourceLabel">Tài nguyên</h4>-->
-            </div>
-            <div class="modal-body body-iframe">
-                <ul class="nav nav-tabs res-tabs" id="res-tabs">
-                    <li class="nav-item"><a class="nav-link" href="#upload_tab" data-url="/rs/resource/create?layout=resource&embed=true">Tải lên</a></li>
-                    <li class="nav-item"><a class="nav-link active" href="#library_tab" data-url="/rs/resource/index?embed=true&mode=list&layout=resource&q=&q1=&type=all&date_from=&date_to=&by=anyone">Thư viện</a></li>
-                </ul>
-                <div class="tab-content">
-                    <div class="tab-pane fade" id="upload_tab">Upload Files</div>
-                    <div class="tab-pane fade show active" id="library_tab">Media Library</div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <div class="btn-group" role="group" aria-label="Basic example">
-                    <button class="btn btn-secondary" data-bs-dismiss="modal" aria-hidden="true" onclick="actionResetBtn()">Đóng</button>
-                    <button class="btn btn-success btn-insert-into-from-modal" data-insert="post-and-resource">Chèn</button>
-                </div>
-            </div>
-        </div>
-        <!-- /.modal-content -->
+<?php
+# 12072026 Dialog hosting the resource library. Plain markup + picker.js; no Bootstrap JS involved.
+?>
+<div id="rs-picker" class="rs-picker" hidden role="dialog" aria-modal="true" aria-label="Thư viện tài nguyên">
+    <div class="rs-picker-box">
+        <button type="button" class="rs-picker-close btn-close" aria-label="Đóng"></button>
+        <iframe id="rs-picker-frame" title="Thư viện tài nguyên" loading="lazy"></iframe>
     </div>
-    <!-- /.modal-dialog -->
 </div>
+<style>
+    .rs-picker { position: fixed; inset: 0; z-index: 1090; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .rs-picker[hidden] { display: none; }
+    .rs-picker-box { position: relative; width: min(1200px, 100%); height: min(860px, 100%); background: #fff; border-radius: .6rem; overflow: hidden; }
+    .rs-picker-box iframe { width: 100%; height: 100%; border: 0; }
+    .rs-picker-close { position: absolute; top: .6rem; right: .6rem; z-index: 2; background-color: #fff; border-radius: 50%; padding: .5rem; }
+</style>

@@ -1,1 +1,0 @@
-<?php echo \backend\modules\resource\components\ResizeWidget::widget(['img' => $img]);?>

@@ -10,8 +10,7 @@ use backend\modules\rbac\models\RbacAuthAssignment;
 use backend\modules\rbac\models\RbacAuthItem;
 use backend\modules\rbac\models\RbacAuthItemChild;
 use backend\modules\rbac\models\RbacAuthRule;
-use backend\modules\resource\components\UploadLocalStorage;
-use backend\modules\resource\config\Constant;
+use backend\modules\resource\config\ResourceConfig;
 use backend\modules\resource\models\Resource;
 use common\components\data\ConstantDefine;
 use common\models\ArticleAttachment;
@@ -808,7 +807,8 @@ class AppController extends Controller
                 'updated_at' => time(),
                 'creator'    => 1,
                 'where'      => 'local',
-                'isDeleted'  => 0
+                'isDeleted'  => 0,
+                'size'       => $size
             ];
             if (!file_exists(Yii::getAlias($resourceDir . $resourceDirPrefix . '/' . $fullFileName))) {
                 @copy($files[$i], Yii::getAlias($resourceDir . $resourceDirPrefix . '/' . $fullFileName));
@@ -817,7 +817,8 @@ class AppController extends Controller
         $fileObj = new FileStorageItem();
         $resource = new Resource();
         $batchFiles = z()->db->createCommand()->batchInsert('{{%file_storage_item}}', $fileObj->attributes(), $fileStore)->execute();
-        $batchResources = z()->db->createCommand()->batchInsert('{{%resource}}', $resource->attributes(), $resources)->execute();
+        # 12072026 Explicit columns: the table gained alt/hash/size/width/height.
+        $batchResources = z()->db->createCommand()->batchInsert('{{%resource}}', array_keys($resources[0]), $resources)->execute();
         echo $batchFiles && $batchResources ? "\n[] Insert " . count($files) . ' to database successfully !' : " Insert failed";
     }
 
@@ -930,7 +931,7 @@ class AppController extends Controller
             for ($j = 0; $j <= 10; $j++) {
                 $ix = rand(0, $maxRes);
                 $value = rand(0, 1) == 1;
-                $image = Html::img(Constant::getFilePath($resources[$ix]), []);
+                $image = Html::img(ResourceConfig::rawUrl() . '/' . $resources[$ix], []);
                 $texts[] = $value ? '<p>' . $fakerObj->realText() . '</p>' : $image;
             }
             $rows[] = [

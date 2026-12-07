@@ -1,6 +1,5 @@
 <?php
-// Composer
-require(__DIR__ . '/../../vendor/autoload.php');
+// 12072026 Composer vendor-dir is packages/; the old vendor/ archive no longer exists.
 require(__DIR__ . '/../../packages/autoload.php');
 
 // Environment

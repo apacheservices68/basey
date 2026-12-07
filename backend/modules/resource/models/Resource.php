@@ -1,177 +1,88 @@
 <?php
 
+declare(strict_types=1);
+
 namespace backend\modules\resource\models;
 
-use backend\modules\resource\components\UploadLocalStorage;
-use common\behaviors\ResourceBehavior;
+use backend\modules\resource\services\LocalResourceStorage;
 use common\models\User;
-use Yii;
 use yii\db\ActiveRecord;
-use yii\helpers\FileHelper;
-use yii2tech\ar\softdelete\SoftDeleteBehavior;
-use yii\helpers\Json;
 
 /**
- * This is the model class for table "zyz_resource".
+ * Table "zyz_resource": one row per uploaded file; the file itself lives in the resource storage.
  *
  * @property int $id
- * @property string $name
- * @property string $body
- * @property string $path
- * @property string $type
+ * @property string $name display title
+ * @property string $body description
+ * @property string $alt alt text for <img>
+ * @property string $path relative to the storage root: Y/m/d/slug-xxxxxxxx.ext
+ * @property string $type image|video|audio|document
+ * @property string|null $hash sha1 of the uploaded bytes (duplicate detection)
+ * @property int $size bytes
+ * @property int $width
+ * @property int $height
  * @property int $created_at
  * @property int $updated_at
  * @property int $creator
  * @property string $where
+ *
+ * @author Banh Vinh <apacheservices68@gmail.com>
  */
 class Resource extends ActiveRecord
 {
-
-    public function behaviors()
+    public static function find(): ResourceQuery
     {
-        return [
-//            'softDeleteBehavior' => [
-//                'class' => SoftDeleteBehavior::className(),
-//                'softDeleteAttributeValues' => [
-//                    'isDeleted' => true
-//                ],
-//                'replaceRegularDelete' => true
-//            ],
-            'beforeDelete' => [
-                'class' => ResourceBehavior::class,
-                'path' => $this->path
-            ]
-        ];
+        return new ResourceQuery(static::class);
     }
 
-    public static function find()
-    {
-        return new ResourceQuery(get_called_class());
-    }
-
-    /**
-     * @inheritdoc
-     */
-    public static function tableName()
+    public static function tableName(): string
     {
         return '{{%resource}}';
     }
 
     public function getUser()
     {
-        return $this->hasOne(User::class, ['id'=>'creator']);
+        return $this->hasOne(User::class, ['id' => 'creator']);
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function rules()
+    public function rules(): array
     {
         return [
             [['name', 'path', 'type'], 'required'],
             [['body'], 'string'],
-            [['created_at', 'updated_at'], 'integer'],
-            [['name', 'path', 'type', 'where'], 'string', 'max' => 255],
+            [['name', 'alt'], 'string', 'max' => 255],
+            [['name', 'alt', 'body'], 'trim'],
+            [['name', 'alt', 'body'], 'filter', 'filter' => static fn ($v) => strip_tags((string)$v)],
         ];
     }
 
-    /**
-     * @inheritdoc
-     */
-    public function attributeLabels()
+    public function attributeLabels(): array
     {
-        return [
-            'id' => 'ID',
-            'name' => 'Name',
-            'body' => 'Description',
-            'path' => 'Path',
-            'type' => 'Type',
-            'created_at' => 'Created',
-            'updated_at' => 'Updated',
-            'creator' => 'Author',
-            'where' => 'Storage',
-        ];
+        return ['name' => 'Name', 'body' => 'Description', 'alt' => 'Alt text', 'path' => 'Path', 'type' => 'Type', 'creator' => 'Author'];
     }
 
-    /**
-     * @param bool $insert
-     * @return bool
-     */
-    public function beforeSave($insert)
+    public function beforeSave($insert): bool
     {
-        if(parent::beforeSave($insert))
-        {
-            if($insert == true)
-            {
-                $this->created_at = $this->updated_at = time();
-                if(!isConsole()){
-                    if(isset(z()->user->id)){
-                        $this->creator = z()->user->id;
-                    }else{
-                        $this->creator = 0;
-                    }
-
-                }
-            }
-            else
-            {
-                $this->updated_at = time();
-            }
-
-            return true;
+        if (!parent::beforeSave($insert)) {
+            return false;
         }
-        return false;
-    }
-
-    public static function findByPk($id)
-    {
-        return Resource::find()->where('id = :id', [':id' => $id])->one();
-    }
-
-    /**
-     * @param bool $insert
-     * @param array $changedAttributes
-     */
-    public function afterSave($insert, $changedAttributes)
-    {
-//        if(!isConsole()){
-//            $role = z()->user->identity->getRoles();
-//            $msg = '';
-//            if(!isConsole() && $role != User::ROLE_ADMINISTRATOR)
-//                if($this->isNewRecord || $insert == TRUE)
-//                    $msg = z()->user->identity->username. t('backend', ' uploaded new resource file!');
-//                else $msg = z()->user->identity->username. t('backend', ' updated a resource file!');
-//            if($msg != '') {
-//                z()->redis->executeCommand('PUBLISH', [
-//                    'channel' => 'notification',
-//                    'message' => Json::encode(['message' => $msg])
-//                ]);
-//            }
-//        }
-        parent::afterSave($insert, $changedAttributes);
-    }
-
-
-    /**
-     * @return bool|void
-     */
-    public function beforeDelete()
-    {
-        $path = env('RESOURCE_DIR') .DIRECTORY_SEPARATOR .env('RESOURCE_ALIAS').DIRECTORY_SEPARATOR.env('RESOURCE_ALIAS_ORIGIN').DIRECTORY_SEPARATOR . $this->path;
-        if(file_exists($path)){
-            unlink($path);
+        $this->updated_at = time();
+        if ($insert) {
+            $this->created_at = $this->updated_at;
+            $this->creator = (int)(\Yii::$app instanceof \yii\web\Application ? (\Yii::$app->user->id ?? 0) : 0);
         }
-//        $local_upload = new UploadLocalStorage();
-//        $local_upload->deleteImageUpload($this->path);
-//        $role = z()->user->identity->getRoles();
-//        if ($role != User::ROLE_ADMINISTRATOR) {
-//            $msg = z()->user->identity->username. t('backend', ' deleted a resource file!');
-//
-//            z()->redis->executeCommand('PUBLISH', [
-//                'channel' => 'notification',
-//                'message' => Json::encode(['message' => $msg])
-//            ]);
-//        }
-        parent::beforeDelete(); // TODO: Change the autogenerated stub
+        return true;
+    }
+
+    # 12072026 The file goes with its row. The old code deleted only the row (deleteAll skips events) and pointed at a wrong folder.
+    public function afterDelete(): void
+    {
+        parent::afterDelete();
+        (new LocalResourceStorage())->delete($this->path);
+    }
+
+    public function isOwnedBy(int $userId): bool
+    {
+        return (int)$this->creator === $userId;
     }
 }

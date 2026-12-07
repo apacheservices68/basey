@@ -243,6 +243,13 @@ foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() 
                             ],
                         ],
                         [
+                            # 12072026 Media library used by the article editor (images, video, documents on the storage domain).
+                            'label' => Yii::t('backend', 'Resources'),
+                            'url' => ['/rs/resource/index'],
+                            'icon' => FAS::icon('photo-video', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->module->id === 'rs',
+                        ],
+                        [
                             'label' => Yii::t('backend', 'Translation'),
                             'options' => ['class' => 'nav-header'],
                             'visible' => Yii::$app->components["i18n"]["translations"]['*']['class'] === \yii\i18n\DbMessageSource::class,
