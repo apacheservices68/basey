@@ -123,6 +123,25 @@ services:
     image: axllent/mailpit:latest
     ports: ["8025:8025"]
 
+  # 12072026 Next.js frontend (pilot: dailynails2). Off by default: `docker compose --profile next up -d web-next`.
+  web-next:
+    image: node:lts-alpine
+    profiles: ["next"]
+    working_dir: /app/web-next
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    environment:
+      HOME: /tmp
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_BASE_URL: http://api.yii2-starter-kit.internal
+      # Pilot: the new host shows the content of the existing `dailynail` app without touching its domain.
+      SITE_APP: dailynail
+      REVALIDATE_SECONDS: "30"
+      REVALIDATE_SECRET: ${NEXT_REVALIDATE_SECRET:-}
+      PUBLIC_GA_MEASUREMENT_ID: ${PUBLIC_GA_MEASUREMENT_ID:-}
+    volumes: [./:/app]
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- -H 0.0.0.0 -p 3000"
+    depends_on: [nginx]
+
   node:
     image: node:lts-alpine
     working_dir: /app
