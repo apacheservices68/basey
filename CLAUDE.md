@@ -24,6 +24,8 @@ Use `--glob '!{vendor,packages,node_modules}'`-style excludes with any search. E
 1. **ON HOLD (owner is planning it; do NOT merge or fetch upstream unless asked)** Merge latest upstream **yii2-starter-kit** (https://github.com/yii2-starter-kit/yii2-starter-kit) into this repo and resolve conflicts. Keep local customisations in `lib/`, `common/`, `zyz_*` packages.
 2. Run tests (Codeception) in Docker; backend and frontend must both boot and pass.
 3. All tooling (php, composer, node, mysql, redis, rabbitmq) lives in `docker-compose.yml`; never rely on host installs.
+4. **Commit per task item** (owner rule, 12072026): when a plan has several items, commit each item as its own commit as soon as it is done (code, migration, test, docs of that item together); never batch items. Commits go to `master` only when the owner asked for it.
+5. **Never overwrite the owner's hand-written logic** (owner rule, 12072026): the data/list/feed logic (`common/components/data/*` such as `DbLayer`, `RedisLayer`, the two `PriorBehavior`, `Constant::getTermOrder*`) was designed by the owner. Do not edit it in place. Add a sibling `...V2` method/class (e.g. `getListByTermV2`) next to the V1 one and switch callers explicitly.
 
 ## Commands (Docker)
 ```
