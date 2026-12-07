@@ -29,6 +29,36 @@ services:
     depends_on: [db, redis, rabbitmq]
     env_file: [.env]
 
+  # 12072026 Hit counter: consumes the pixel hits from RabbitMQ into Redis (own queue, own process).
+  hit-worker:
+    build:
+      context: docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    working_dir: /app
+    command: php console/yii hit/listen
+    restart: unless-stopped
+    volumes:
+      - ./:/app
+    depends_on: [redis, rabbitmq]
+    env_file: [.env]
+
+  # 12072026 Every 30 minutes adds the Redis day counters to article.views (production: a real cron on `hit/flush`).
+  hit-flush:
+    build:
+      context: docker/php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    working_dir: /app
+    command: php console/yii hit/flush-loop 1800
+    restart: unless-stopped
+    volumes:
+      - ./:/app
+    depends_on: [db, redis, rabbitmq]
+    env_file: [.env]
+
   nginx:
     image: nginx:alpine
     ports: ["80:80"]

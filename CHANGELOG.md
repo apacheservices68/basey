@@ -2,13 +2,50 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-07 — Resource tool rebuilt (backend/modules/resource)
+
+### Hit counter (2026-12-07)
+- New pixel counter: `common/components/hit/*`, endpoint `hit/web/index.php` (domain `dt.*`), console `hit/listen|flush|flush-loop|status`, docker services `hit-worker` and `hit-flush`, Redis database `REDIS_DB_HIT`. Details in `docs/hit-counter.md`.
+- afamily article page carries the pixel and shows the view count.
+
+### Article built-in and afamily priority (2026-12-07)
+- Article: `content` is the editor HTML, `body` plain text and `content_filtered` are derived on save; category/filekit optional; SEO fields; thumbnail from the Resource tool (see `docs/article-builtin.md`, `docs/backlog.md`).
+- afamily hero block: new param `lead` (`priority` default / `latest`); the big story is the newest article with priority 1, then 2 and 3, padded with the latest. Redis gets `_priority` in cards and `p:t:{term}` / `p:x:{taxonomy}` lists (only db and redis providers; s3/elasticsearch fall back to latest).
+- Migration `m261207_120000_afamily_priority`: priorities for the afamily demo articles and `lead=priority` on the hero block.
+- Removed the 250 faker demo articles (ids 1-250, no author name) and their term/meta/tag/attachment links; afamily articles (210) remain.
+
+See `docs/resource-tool.md`.
+
+- Fixed: `/rs/resource/create` returned 500 (missing `2amigos/yii2-file-upload-widget`, wrong `@old-bower` alias); the old
+  uploader returned JSON with a HeadersAlreadySent trace appended; the editor button never appeared because the article
+  form script died on `.tab()` (no jQuery plugin in Bootstrap 5) and its crop dialog was broken.
+- Security: content-based file checks (extension whitelist + finfo), random file names, per-type size limits aligned with
+  nginx/PHP, POST+CSRF delete that also removes the file (was GET and left the file), owner/administrator check,
+  nginx storage domain no longer executes PHP under `/source/`. `storage/web/index.php` (glide) fixed.
+- New UI: drag & drop, paste, progress, search/filter, infinite scroll, alt text, duplicate detection (sha1), EXIF stripping,
+  server-side crop/rotate saved as a new file, glide sizes and WebP. Froala "Thư viện" button inserts through postMessage.
+- Removed: old widgets/views (`components/`, `views/v1`), `Constant` (ttnew/ttct/tvo aliases, swf/flv/wmv/avi…),
+  `ResourceBehavior`, `ResourceSearch`, module copy of the table migration, unused `.env` keys.
+- Migration `m261207_100000_resource_meta` adds `alt`, `hash`, `size`, `width`, `height` to `zyz_resource`.
+- Backend sidebar: new "Resources" link.
+- Articles keep resource files as domain-free paths flagged `alt_source_from="rs"` (`ResourceUrlCodec`, `ResourceUrlBehavior`);
+  the editor, `family_article` block, frontend article views and the API expand them with the current `RESOURCE_URL`.
+- Fixed: saving an article from the backend form threw `UnknownPropertyException` for `Article::priority`. Priority (0 none,
+  1 top story, 2, 3) is stored in `article_meta` (key `priority`): `Article` now accepts it on assignment and upserts it after save.
+- Fixed: saving an article with no terms chosen crashed in `Termable` (`foreach` over the "" the empty multi-select posts).
+
 ## 2026-12-06 — Data provider per layout (db / redis / s3 / elasticsearch)
 
+- Feed-only pages: when a domain's layout provider is not `db`, `DataPlaneGuard` replaces `db` with `LockedConnection`
+  (any MySQL access fails and shows the 404 page). `FeedKeyStorage` serves frontend settings from Redis (`ks:*`) when
+  `DATA_DRIVER=redis`, and `FeedArticle`/`FeedTerm` skip the table-schema queries. afamily pages now run 0 MySQL queries.
+- Frontend error handling: `common/components/error/SwitchableErrorHandler` reads Key-Value Storage `frontend.debug`.
+  `0` (or unset) = every error, including a failing Redis/S3/Elasticsearch provider, shows the standalone 404 page;
+  `1` = full debug page, 404 page off. Editable in backend Settings.
 - Each layout picks its provider in Key-Value Storage `layout.<id>.data_provider` (add the key in backend Key-Value Storage), or `.env` `LAYOUT_<ID>_DATA_PROVIDER` as fallback.
   Unset or unknown means `db`. Today only `family` reads through `ArticleSource`; legacy layouts keep `DATA_DRIVER`.
 - New read models written by the worker next to Redis, chosen by `FEED_SINKS` (`redis,s3,elasticsearch`):
-  `S3Sink`/`S3ArticleSource`, `ElasticSink`/`ElasticArticleSource`, with `FailoverArticleSource` (MySQL while the
-  feed is not built or the backend is down). Response header `X-Data-Provider` shows the active provider.
+  `S3Sink`/`S3ArticleSource`, `ElasticSink`/`ElasticArticleSource`, with no failover: the chosen provider is the only source. Response header `X-Data-Provider` shows the active provider.
 - Compose: services `s3` (adobe/s3mock) and `elasticsearch`, profiles `s3` and `search`.
 - `flush` jobs are never retried (a late retry would wipe a rebuilt feed). S3 does not support "most viewed".
 - Fixed: S3 lists ignored the "published before now" cut-off (future posts leaked); found by `S3ArticleFeedTest`.
@@ -25,12 +62,12 @@ Full description: [docs/data-workflow.md](docs/data-workflow.md).
 - `common/behaviors/FeedSyncBehavior` on `Article`, `Term`, `DynamicPage`, `DynamicPageBlock`, `Block`, `App`,
   `KeyStorageItem`: every insert, update and delete queues a job.
 - `common/components/data/RedisCacheLayer`: pages, blocks, apps, terms and key storage read from Redis;
-  MySQL only while the feed has never been built (`DATA_FEED_FALLBACK`).
+  no MySQL fallback, a missing key is empty data.
 - afamily: `ArticleSource` interface with `RedisArticleSource` and `DbArticleSource`; `ArticleFeed` picks one.
 - Console `feed/rebuild`, `feed/flush`, `feed/status` (they only enqueue jobs / read).
 - Docker service `worker` running `php console/yii rmb/listen`.
-- `.env`: `REDIS_DB_FEED` (default 2), `DATA_FEED_FALLBACK`; `DATA_DRIVER` is now `redis`.
-- Tests: `RedisArticleFeedTest`, `FeedSyncTest`, `FeedFallbackTest`, `FeedControllerTest`,
+- `.env`: `REDIS_DB_FEED` (default 2); `DATA_DRIVER` is now `redis`.
+- Tests: `RedisArticleFeedTest`, `FeedSyncTest`, `FeedControllerTest`,
   `FeedRabbitMqRoundTripTest`, `RecordingQueue` test double (tests need no broker).
 
 ### Changed

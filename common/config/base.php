@@ -12,7 +12,7 @@ $config = [
 //    'bootstrap'      => ['log', 'queue', 'rmb',\zyz_external\counter\config\Bootstrap::class],
     'aliases'        => [
         '@bower'     => '@packages/bower-asset',
-        '@old-bower' => __DIR__ . '/../../packages/bower',
+        '@old-bower' => __DIR__ . '/../../packages/bower-asset', # 12072026 Composer installs bower packages in bower-asset; the old path no longer exists.
         '@npm'       => '@packages/npm-asset',
     ],
     'modules'        => [
@@ -214,6 +214,13 @@ $config = [
             'port'     => env('REDIS_PORT'),
             'database' => (int)env('REDIS_DB_FEED', 2),
         ],
+        # 12072026 Hit counters live in their own Redis database so a feed flush never touches them.
+        'hitRedis'           => [
+            'class'    => \yii\redis\Connection::class,
+            'hostname' => env('REDIS_HOST'),
+            'port'     => env('REDIS_PORT'),
+            'database' => (int)env('REDIS_DB_HIT', 3),
+        ],
         'dbHelper'           => [
             'class'   => \common\components\data\DataProvider::class,
             'method'  => getenv('DATA_DRIVER'),
@@ -254,7 +261,8 @@ $config = [
         'adminEmail'       => env('ADMIN_EMAIL'),
         'robotEmail'       => env('ROBOT_EMAIL'),
         # 12062026 App slugs whose root URL "/" renders the page "{app}-home" instead of the starter-kit index.
-        'pageBuilderHomeApps' => ['afamily'],
+        # 12072026 Apps whose "/" still shows the starter-kit index; every other app shows its page-builder home page.
+        'starterKitHomeApps' => ['defaults', 'bhd', 'news'],
         'availableLocales' => [
             'en-US' => 'English (US)',
             'ru-RU' => 'Русский (РФ)',

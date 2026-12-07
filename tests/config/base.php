@@ -22,6 +22,8 @@ $config = [
             # 12062026 cachePath only belongs to FileCache; drop it after merging with the app config.
             'cachePath' => new \yii\helpers\UnsetArrayValue(),
         ],
+        # 12062026 Tests must not overwrite the dev domain map cache file.
+        'fileCache' => ['class' => \yii\caching\FileCache::class, 'cachePath' => sys_get_temp_dir() . '/zyztest-filecache'],
         'redis' => [
             'class' => \yii\redis\Connection::class,
             'hostname' => env('REDIS_HOST'),
@@ -34,6 +36,13 @@ $config = [
             'hostname' => env('REDIS_HOST'),
             'port' => env('REDIS_PORT'),
             'database' => 15,
+        ],
+        # 12072026 Hit counter tests use database 14.
+        'hitRedis' => [
+            'class' => \yii\redis\Connection::class,
+            'hostname' => env('REDIS_HOST'),
+            'port' => env('REDIS_PORT'),
+            'database' => 14,
         ],
         'rmb' => [
             'class' => \tests\common\_support\RecordingQueue::class,
