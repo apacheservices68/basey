@@ -101,6 +101,10 @@ final class FeedIndexer
                 $newKeys[] = ['v:t:' . $t['term_id'], (int)$article->views];
                 $newKeys[] = ['l:x:' . $t['taxonomy_id'], (int)$article->published_at];
                 $newKeys[] = ['v:x:' . $t['taxonomy_id'], (int)$article->views];
+                # 12072026 Term priority blocks: tp<level>:t:<term> holds the articles set to that level inside that term (article_term.priority).
+                if ($t['priority'] > 0) {
+                    $newKeys[] = ['tp' . $t['priority'] . ':t:' . $t['term_id'], (int)$article->published_at];
+                }
                 # 12072026 Priority lists hold only articles with priority 1..3 (article_meta.priority).
                 if ($priority > 0) {
                     $newKeys[] = ['p:t:' . $t['term_id'], (int)$article->published_at];
@@ -255,11 +259,11 @@ final class FeedIndexer
     }
 
     /**
-     * @return array<int,array{term_id:int,taxonomy_id:int,data:int}>
+     * @return array<int,array{term_id:int,taxonomy_id:int,data:int,priority:int}>
      */
     private function articleTerms(int $articleId): array
     {
-        $rows = (new Query())->select(['term_id' => 'at.term_id', 'taxonomy_id' => 't.taxonomy_id', 'data' => 'at.data'])
+        $rows = (new Query())->select(['term_id' => 'at.term_id', 'taxonomy_id' => 't.taxonomy_id', 'data' => 'at.data', 'priority' => 'at.priority'])
             ->from('{{%article_term}} at')->innerJoin('{{%term}} t', 't.id = at.term_id')
             ->where(['at.article_id' => $articleId, 't.status' => Term::TERM_STATUS_ACTIVE])->all();
         return array_map(static fn ($r) => array_map('intval', $r), $rows);
