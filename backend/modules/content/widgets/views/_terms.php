@@ -64,14 +64,21 @@ $this->registerJs(<<<JS
         \$i.val(value);
     }
 
+    // Select2 4.2 keeps its data in an internal store, not in $(chip).data(); chips are in the same order as select2('data').
+    function chips() { return \$terms.next('.select2-container').find('.select2-selection__choice'); }
+    function idOf(chip) {
+        var item = (\$terms.select2('data') || [])[chips().index(chip)];
+        return item ? String(item.id) : null;
+    }
+
     // Chips are rebuilt by select2 on every change, so the star and the priority badge are drawn again afterwards.
     function decorate() {
-        \$terms.next('.select2-container').find('.select2-selection__choice').each(function () {
-            var data = $(this).data('data');
-            if (!data) { return; }
-            var id = String(data.id), p = level(id), isPrimary = id === String(\$primary.val() || '');
+        chips().each(function () {
+            var id = idOf(this);
+            if (id === null) { return; }
+            var p = level(id), isPrimary = id === String(\$primary.val() || '');
             $(this).find('.tp-mark').remove();
-            $('<span class="tp-mark ms-1"></span>').text((isPrimary ? '★ ' : '') + (p > 0 ? 'P' + p : '')).appendTo(this);
+            $('<span class="tp-mark ms-1"></span>').text((isPrimary ? '\u2605 ' : '') + (p > 0 ? 'P' + p : '')).appendTo(this);
         });
     }
     function later() { setTimeout(decorate, 0); }
@@ -89,10 +96,10 @@ $this->registerJs(<<<JS
     }
 
     $(document).on('contextmenu', '.term-picker .select2-selection__choice', function (e) {
-        var data = $(this).data('data');
-        if (!data) { return; }
+        var id = idOf(this);
+        if (id === null) { return; }
         e.preventDefault();
-        openMenu(data.id, e.clientX, e.clientY);
+        openMenu(id, e.clientX, e.clientY);
     });
     $(document).on('mousedown', function (e) { if (\$menu && !$(e.target).closest(\$menu).length) { closeMenu(); } });
     $(document).on('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); } });
