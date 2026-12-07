@@ -3,6 +3,7 @@
 namespace common\models;
 
 use common\behaviors\FeedSyncBehavior;
+use common\components\article\ArticleMetaWriter;
 use common\behaviors\Taggable;
 use common\behaviors\Termable;
 use common\models\query\ArticleQuery;
@@ -395,13 +396,10 @@ class Article extends ActiveRecord
         parent::afterSave($insert, $changedAttributes);
     }
 
+    # 12072026 One upsert for all pending meta (unique article_id + meta_key), instead of find-then-save per key.
     private function savePendingMeta(): void
     {
-        foreach ($this->pendingMeta as $key => $value) {
-            $meta = ArticleMeta::findOne(['article_id' => $this->id, 'meta_key' => $key]) ?? new ArticleMeta(['article_id' => $this->id, 'meta_key' => $key]);
-            $meta->meta_value = $value;
-            $meta->save(false);
-        }
+        (new ArticleMetaWriter())->write((int)$this->id, $this->pendingMeta);
         $this->pendingMeta = [];
     }
 
