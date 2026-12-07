@@ -70,3 +70,6 @@ tests/_output/
 !/backend/web/assets/.gitkeep
 !/frontend/web/assets/.gitkeep
 /docs/old/tto.wiki
+
+# Archived unused theme assets (restore: tar -C asset -xJf asset/archive/asset-unused-themes.tar.xz)
+/asset/archive/
