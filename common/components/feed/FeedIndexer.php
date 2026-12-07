@@ -11,8 +11,11 @@ use common\components\app\AppRegistry;
 use common\components\feed\sinks\FeedSink;
 use common\components\feed\sinks\FeedSinks;
 use common\models\Article;
+use common\components\error\SwitchableErrorHandler;
+use common\components\pageblock\BlockParamsCodec;
 use common\models\KeyStorageItem;
 use common\models\Term;
+use common\models\WidgetMenu;
 use yii\db\Query;
 
 /**
@@ -31,9 +34,13 @@ final class FeedIndexer
     public const KIND_BLOCK = 'block';
     public const KIND_APPS = 'apps';
     public const KIND_KEY = 'key';
+    public const KIND_MENU = 'menu';
+    # 12072026 A page-builder page named "{app}-404-page" is that app's 404 page (served as plain HTML, see mirrorNotFound).
+    public const NOT_FOUND_SUFFIX = '-404-page';
+    private const NOT_FOUND_BLOCK_TYPES = ['family_html', 'raw_html', 'html'];
     public const KIND_FLUSH = 'flush';
 
-    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY];
+    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU];
 
     private const PAGE_ACTIVE = 1;
     private const PAGE_BLOCK_ACTIVE = 1;
@@ -59,9 +66,12 @@ final class FeedIndexer
             self::KIND_BLOCK => $this->syncBlock((int)$id),
             self::KIND_APPS => $this->syncApps(),
             self::KIND_KEY => $this->syncKey((string)$id),
+            self::KIND_MENU => $this->syncMenu((string)$id),
             self::KIND_FLUSH => $this->flush(),
             default => throw new \InvalidArgumentException("Unknown feed kind: $kind"),
         };
+        # 12062026 The domain map only changes with terms, pages, blocks, menus, apps and keys; saving an article never does.
+        $kind === self::KIND_ARTICLE || AppRegistry::rebuild();
     }
 
     # 12062026 Article: card + full json, slug map, and membership in every term/taxonomy list.
@@ -77,8 +87,9 @@ final class FeedIndexer
 
         if ($article && (int)$article->status === Article::STATUS_PUBLISHED) {
             $terms = $this->articleTerms($id);
-            $row = $article->attributes + ['_terms' => $terms, '_primary' => $this->primaryTermId($terms)];
-            $card = array_intersect_key($row, array_flip(['id', 'slug', 'title', 'excerpt', 'thumbnail_base_url', 'thumbnail_path', 'published_at', 'views', 'author_name', '_primary']));
+            $priority = $this->priorityOf($id);
+            $row = $article->attributes + ['_terms' => $terms, '_primary' => $this->primaryTermId($terms), '_priority' => $priority];
+            $card = array_intersect_key($row, array_flip(['id', 'slug', 'title', 'excerpt', 'thumbnail_base_url', 'thumbnail_path', 'published_at', 'views', 'author_name', '_primary', '_priority']));
             $commands[] = $s->set("art:$id", $row);
             $commands[] = $s->set("card:$id", $card);
             $commands[] = ['HSET', [$s->key('artslug'), (string)$article->slug, (string)$id]];
@@ -90,6 +101,11 @@ final class FeedIndexer
                 $newKeys[] = ['v:t:' . $t['term_id'], (int)$article->views];
                 $newKeys[] = ['l:x:' . $t['taxonomy_id'], (int)$article->published_at];
                 $newKeys[] = ['v:x:' . $t['taxonomy_id'], (int)$article->views];
+                # 12072026 Priority lists hold only articles with priority 1..3 (article_meta.priority).
+                if ($priority > 0) {
+                    $newKeys[] = ['p:t:' . $t['term_id'], (int)$article->published_at];
+                    $newKeys[] = ['p:x:' . $t['taxonomy_id'], (int)$article->published_at];
+                }
             }
         } else {
             $commands[] = $s->del("art:$id", "card:$id");
@@ -165,17 +181,55 @@ final class FeedIndexer
             $commands[] = $s->del("page:$id", "pageblocks:$id");
         }
         $s->atomic($commands);
+        $this->mirrorNotFound();
+    }
+
+    # 12062026 Widget menus (site navigation) are stored by key so a feed-only page never queries MySQL for them.
+    public function syncMenu(string $key): void
+    {
+        $menu = WidgetMenu::findOne(['key' => $key, 'status' => WidgetMenu::STATUS_ACTIVE]);
+        $this->store->atomic([$menu ? $this->store->set("menu:$key", ['items' => json_decode((string)$menu->items, true) ?: []]) : $this->store->del("menu:$key")]);
     }
 
     public function syncBlock(int $id): void
     {
         $block = Block::findOne($id);
         $this->store->atomic([$block ? $this->store->set("block:$id", $block->toArray()) : $this->store->del("block:$id")]);
+        $this->mirrorNotFound();
+    }
+
+    # 12072026 Every active page named "{app}-404-page" is written out as `404-{app}.html` (its first HTML block), so the
+    # error path serves the right site's 404 without touching any data provider. Apps without one use the built-in view.
+    public function mirrorNotFound(): void
+    {
+        $keep = [];
+        $pages = DynamicPage::find()->where(['like', 'slug', '%' . self::NOT_FOUND_SUFFIX, false])->andWhere(['status' => self::PAGE_ACTIVE])->all();
+        foreach ($pages as $page) {
+            $html = $this->firstHtml((int)$page->id);
+            if ($html !== '') {
+                $file = StaticMirror::notFoundFile(substr((string)$page->slug, 0, -strlen(self::NOT_FOUND_SUFFIX)));
+                StaticMirror::write($file, $html);
+                $keep[] = $file;
+            }
+        }
+        StaticMirror::forgetNotFoundExcept($keep);
+    }
+
+    private function firstHtml(int $pageId): string
+    {
+        $placements = DynamicPageBlock::find()->where(['page_id' => $pageId, 'status' => self::PAGE_BLOCK_ACTIVE])->orderBy(['block_order' => SORT_ASC])->all();
+        foreach ($placements as $placement) {
+            $block = Block::findOne($placement->block_id);
+            if ($block && in_array($block->type, self::NOT_FOUND_BLOCK_TYPES, true)) {
+                return (string)(BlockParamsCodec::decode($block->params)['html'] ?? '');
+            }
+        }
+        return '';
     }
 
     public function syncApps(): void
     {
-        $this->store->atomic([$this->store->set('apps', ['map' => AppRegistry::domains(true)])]);
+        $this->store->atomic([$this->store->set('apps', ['map' => AppRegistry::build()])]);
         # 12062026 The apps entry doubles as the "feed has been built" marker for every backend.
         foreach ($this->sinks as $sink) {
             $sink->markBuilt();
@@ -193,6 +247,10 @@ final class FeedIndexer
     public function syncKey(string $key): void
     {
         $row = (new Query())->from(KeyStorageItem::tableName())->where(['key' => $key])->one();
+        # 12062026 The debug switch is mirrored to a file because the error path cannot read Redis or MySQL.
+        if ($key === SwitchableErrorHandler::KEY) {
+            StaticMirror::write(StaticMirror::DEBUG, (string)($row['value'] ?? '0'));
+        }
         $this->store->atomic([$row ? $this->store->set("ks:$key", ['value' => $row['value']]) : $this->store->del("ks:$key")]);
     }
 
@@ -205,6 +263,13 @@ final class FeedIndexer
             ->from('{{%article_term}} at')->innerJoin('{{%term}} t', 't.id = at.term_id')
             ->where(['at.article_id' => $articleId, 't.status' => Term::TERM_STATUS_ACTIVE])->all();
         return array_map(static fn ($r) => array_map('intval', $r), $rows);
+    }
+
+    # 12072026 article_meta.priority: 0 none, 1 top story, 2, 3; anything else counts as none.
+    private function priorityOf(int $articleId): int
+    {
+        $value = (int)(new Query())->select('meta_value')->from('{{%article_meta}}')->where(['article_id' => $articleId, 'meta_key' => 'priority'])->scalar();
+        return $value >= 1 && $value <= 3 ? $value : 0;
     }
 
     # 12062026 article_term.data = 1 marks the primary term; fall back to any term.

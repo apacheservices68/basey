@@ -16,8 +16,8 @@ trait HydratesRows
 {
     private function hydrateArticle(array $row): Article
     {
-        $article = new Article();
-        $article->setAttributes(array_diff_key($row, array_flip(['_terms', '_primary'])), false);
+        $article = new FeedArticle();
+        $article->setAttributes(array_diff_key($row, array_flip(['_terms', '_primary', '_priority'])), false);
         $article->setIsNewRecord(false);
         return $article;
     }
@@ -27,7 +27,7 @@ trait HydratesRows
         if (!$row || (int)($row['taxonomy_id'] ?? 0) !== ArticleFeed::TAXONOMY_ID) {
             return null;
         }
-        $term = new Term();
+        $term = new FeedTerm();
         $term->setAttributes($row, false);
         $term->setIsNewRecord(false);
         return $term;

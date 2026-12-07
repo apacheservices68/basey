@@ -43,21 +43,13 @@ final class ArticleFeed
         if (Yii::$app instanceof \yii\web\Application) {
             Yii::$app->response->headers->set('X-Data-Provider', $provider);
         }
-        $db = new DbArticleSource();
-        $source = match ($provider) {
-            LayoutProvider::REDIS => [new RedisArticleSource($store = FeedStore::app()), static fn () => $store->getString('apps') !== null],
-            LayoutProvider::S3 => [$s3 = new S3ArticleSource(FeedConnections::s3()), static fn () => $s3->isBuilt()],
-            LayoutProvider::ELASTICSEARCH => [$es = new ElasticArticleSource(FeedConnections::elastic()), static fn () => $es->isBuilt()],
-            default => null,
+        # 12062026 Exactly one backend answers; an empty or unreachable feed shows empty data, never another source.
+        return match ($provider) {
+            LayoutProvider::REDIS => new RedisArticleSource(FeedStore::app()),
+            LayoutProvider::S3 => new S3ArticleSource(FeedConnections::s3()),
+            LayoutProvider::ELASTICSEARCH => new ElasticArticleSource(FeedConnections::elastic()),
+            default => new DbArticleSource(),
         };
-        if ($source === null) {
-            return $db;
-        }
-        # 12062026 DATA_FEED_FALLBACK=0 turns the MySQL safety net off (a missing feed then shows empty pages).
-        if (!filter_var(env('DATA_FEED_FALLBACK', '1'), FILTER_VALIDATE_BOOLEAN)) {
-            return $source[0];
-        }
-        return new FailoverArticleSource($source[0], $db, $source[1]);
     }
 
     public function term(int $id): ?Term
@@ -76,6 +68,23 @@ final class ArticleFeed
     public function list(int $termId = 0, int $limit = 10, int $offset = 0, string $order = self::ORDER_LATEST): array
     {
         return $this->source->list($termId, $limit, $offset, $order);
+    }
+
+    /**
+     * Newest articles of the priority list first (priority 1 leads), padded with the latest ones, no duplicates.
+     *
+     * @return Article[]
+     */
+    public function highlighted(int $termId = 0, int $limit = 5): array
+    {
+        $items = $this->source->prioritized($termId, $limit);
+        if (count($items) < $limit) {
+            $seen = array_map(static fn (Article $a) => (int)$a->id, $items);
+            $fill = $this->source->list($termId, $limit + count($seen), 0, self::ORDER_LATEST);
+            $fill = array_filter($fill, static fn (Article $a) => !in_array((int)$a->id, $seen, true));
+            $items = array_merge($items, array_slice(array_values($fill), 0, $limit - count($items)));
+        }
+        return $items;
     }
 
     public function count(int $termId = 0): int

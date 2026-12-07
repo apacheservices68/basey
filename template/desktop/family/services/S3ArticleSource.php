@@ -53,6 +53,12 @@ final class S3ArticleSource implements ArticleSource
         return $items;
     }
 
+    # 12072026 Priority lists are only built for the db and redis providers; the hero then falls back to the newest story.
+    public function prioritized(int $termId, int $limit): array
+    {
+        return [];
+    }
+
     public function count(int $termId): int
     {
         return $this->store->count($this->prefix($termId), $this->startAfter($termId));

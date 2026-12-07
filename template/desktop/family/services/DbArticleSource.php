@@ -10,7 +10,7 @@ use yii\db\ActiveQuery;
 use yii\db\Query;
 
 /**
- * MySQL implementation (ActiveRecord, no cache). Used as the fallback and by unit tests.
+ * MySQL implementation (ActiveRecord, no cache). Used when the provider is db and by unit tests.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
@@ -32,6 +32,16 @@ final class DbArticleSource implements ArticleSource
     public function list(int $termId, int $limit, int $offset, string $order): array
     {
         return $this->query($termId, $order)->limit($limit)->offset($offset)->all();
+    }
+
+    public function prioritized(int $termId, int $limit): array
+    {
+        $priority = 'CAST(pm.[[meta_value]] AS UNSIGNED)';
+        return $this->query($termId, ArticleFeed::ORDER_LATEST)
+            ->innerJoin('{{%article_meta}} pm', 'pm.[[article_id]] = {{%article}}.[[id]] AND pm.[[meta_key]] = \'priority\'')
+            ->andWhere(['between', new \yii\db\Expression($priority), 1, 3])
+            ->orderBy([new \yii\db\Expression($priority) => SORT_ASC, '{{%article}}.[[published_at]]' => SORT_DESC])
+            ->limit($limit)->all();
     }
 
     public function count(int $termId): int

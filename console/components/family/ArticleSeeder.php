@@ -118,10 +118,33 @@ final class ArticleSeeder
         $tx = $db->beginTransaction();
         $db->createCommand()->batchInsert('{{%article}}', array_keys($rows[0]), array_map('array_values', $rows))->execute();
         $ids = (new Query())->select('id')->from('{{%article}}')->where(['slug' => array_column($rows, 'slug')])->column();
+        $this->seedPriority($ids);
         $links = array_map(static fn ($id) => [$termId, $id, 1, time(), time()], $ids);
         $db->createCommand()->batchInsert('{{%article_term}}', ['term_id', 'article_id', 'data', 'created_at', 'updated_at'], $links)->execute();
         $tx->commit();
         return count($rows);
+    }
+
+    # 12072026 Deterministic demo priority (~4% top story, 10% second, 16% third) stored like the CMS form does.
+    private function seedPriority(array $ids): void
+    {
+        $now = time();
+        $rows = [];
+        foreach ($ids as $id) {
+            $rows[] = [$id, 'priority', (string)self::priorityFor((int)$id), $now, $now];
+        }
+        Yii::$app->db->createCommand()->batchInsert('{{%article_meta}}', ['article_id', 'meta_key', 'meta_value', 'created_at', 'updated_at'], $rows)->execute();
+    }
+
+    public static function priorityFor(int $articleId): int
+    {
+        $roll = crc32('prior-' . $articleId) % 100;
+        return match (true) {
+            $roll < 4 => 1,
+            $roll < 14 => 2,
+            $roll < 30 => 3,
+            default => 0,
+        };
     }
 
     private function excerpt(string $category): string

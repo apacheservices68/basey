@@ -23,6 +23,12 @@ interface ArticleSource
      */
     public function list(int $termId, int $limit, int $offset, string $order): array;
 
+    # 12072026 Articles with priority 1..3 (1 first, newest first inside a priority). May return [] when a backend cannot.
+    /**
+     * @return Article[]
+     */
+    public function prioritized(int $termId, int $limit): array;
+
     public function count(int $termId): int;
 
     public function bySlug(string $slug): ?Article;

@@ -6,11 +6,10 @@ use Codeception\Test\Unit;
 use common\components\feed\LayoutProvider;
 use template\desktop\family\services\ArticleFeed;
 use template\desktop\family\services\ArticleSource;
-use template\desktop\family\services\FailoverArticleSource;
 use Yii;
 
 /**
- * Per-layout data provider: Key-Value Storage only, MySQL when unset or unknown; failover to MySQL.
+ * Per-layout data provider: Key-Value Storage only, MySQL when unset or unknown.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
@@ -69,20 +68,6 @@ class LayoutProviderTest extends Unit
         $this->assertSame(LayoutProvider::PROVIDERS, array_keys(LayoutProvider::options()));
     }
 
-    # 12062026 Redis is the default test store; an unbuilt feed must be answered by the fallback.
-    public function testFailoverUsesFallbackWhenNotBuiltOrBroken(): void
-    {
-        $fallback = $this->source('fallback');
-        $notBuilt = new FailoverArticleSource($this->source('primary'), $fallback, static fn () => false);
-        $this->assertSame(11, $notBuilt->count(1));
-
-        $broken = new FailoverArticleSource($this->source('primary'), $fallback, static fn () => throw new \RuntimeException('down'));
-        $this->assertSame(11, $broken->count(1));
-
-        $built = new FailoverArticleSource($this->source('primary'), $fallback, static fn () => true);
-        $this->assertSame(22, $built->count(1));
-    }
-
     private function source(string $kind): ArticleSource
     {
         $n = $kind === 'primary' ? 22 : 11;
@@ -93,6 +78,7 @@ class LayoutProviderTest extends Unit
             public function term(int $id): ?\common\models\Term { return null; }
             public function termBySlug(string $slug): ?\common\models\Term { return null; }
             public function list(int $termId, int $limit, int $offset, string $order): array { return []; }
+            public function prioritized(int $termId, int $limit): array { return []; }
             public function count(int $termId): int { return $this->n; }
             public function bySlug(string $slug): ?\common\models\Article { return null; }
             public function primaryTermId(int $articleId): int { return 0; }
