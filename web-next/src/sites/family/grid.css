@@ -1,0 +1,18 @@
+/* 12072026 The few Bootstrap 4 classes the family markup uses (grid, flex helpers, pagination), so no framework CSS is shipped. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+.container { width: 100%; padding: 0 15px; margin: 0 auto; }
+.row { display: flex; flex-wrap: wrap; margin: 0 -15px; }
+.row > [class*="col-"] { padding: 0 15px; width: 100%; }
+.d-flex { display: flex; }
+.justify-content-between { justify-content: space-between; }
+.justify-content-center { justify-content: center; }
+.d-none { display: none; }
+.text-center { text-align: center; }
+@media (min-width: 576px) { .container { max-width: 540px; } .col-sm-6 { flex: 0 0 50%; max-width: 50%; } }
+@media (min-width: 768px) { .container { max-width: 720px; } .col-md-6 { flex: 0 0 50%; max-width: 50%; } .col-md-4 { flex: 0 0 33.3333%; max-width: 33.3333%; } .d-md-inline { display: inline !important; } }
+@media (min-width: 992px) { .container { max-width: 960px; } .col-lg-8 { flex: 0 0 66.6667%; max-width: 66.6667%; } .col-lg-4 { flex: 0 0 33.3333%; max-width: 33.3333%; } }
+@media (min-width: 1200px) { .container { max-width: 1140px; } }
+.pagination { display: flex; list-style: none; padding: 0; margin: 16px 0 0; gap: 4px; }
+.page-link { display: block; padding: 6px 12px; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
+.page-item.active .page-link { background: var(--fm-main); border-color: var(--fm-main); color: #fff; }

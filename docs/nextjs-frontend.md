@@ -28,6 +28,11 @@ Test / kiểm tra kiểu / build (trong Docker, theo quy ước của repo):
 docker compose run --rm -u 1000 -e HOME=/tmp node sh -c 'cd web-next && npx vitest run && npx tsc --noEmit && npx next build'
 ```
 
+## Hai kiểu site
+- `rawhtml` (dailynails2): cả trang là HTML dựng sẵn, route handler, xem `docs/dailynails2-nextjs.md`.
+- `family` (afamily2): trang ghép từ block, mỗi block là React component tự gọi API, xem `docs/afamily2-nextjs.md`.
+Biến môi trường: `SITE_MAP` (host=app), `REACT_APPS` (app vẽ bằng React; `src/proxy.ts` rewrite host đó sang `/site/*`).
+
 ## Cách hoạt động (pilot Daily Nails)
 1. Request vào `dailynails2...` -> nginx -> Next.
 2. Site: nếu có `SITE_APP` thì dùng luôn (pilot: `dailynail`, nội dung của site cũ), nếu không thì gửi `host` cho API để tra app.
@@ -41,7 +46,7 @@ Kết quả đã so với site PHP: home, services, gallery, contact có HTML gi
 ## Thêm một layout mới
 Viết renderer trong `src/renderers/`, đăng ký trong `src/renderers/index.ts`. Layout chưa port trả 501.
 **Giới hạn đã biết:** `route.ts` và `page.tsx` không thể cùng một đường dẫn. `rawhtml` là cả tài liệu HTML nên dùng route handler.
-Khi port layout React (family, news) cần chọn đường dẫn theo layout (middleware/proxy rewrite sang nhóm route `page.tsx`).
+Layout React (family) đã giải bằng `src/proxy.ts`: host React được rewrite sang `/site/*` (nhóm `page.tsx`).
 
 ## Quy tắc: trình duyệt không gọi thẳng API PHP
 Trình duyệt -> Next (route handler trung gian, có cache và giới hạn tốc độ) -> API v2 (chỉ trong mạng nội bộ).
@@ -49,4 +54,4 @@ Tính năng tương tác (tìm kiếm, xem thêm) phải qua route handler trong
 CORS của v2 đã đóng và nginx cache `/v2/` 5 giây (07/12/2026). Trước khi lên production: chỉ cho mạng nội bộ truy cập API và thêm `limit_req` cho `/v2/`.
 
 ## Chưa làm
-Worker gọi `/api/revalidate` sau mỗi job, image production (Dockerfile, `output: standalone` đã bật), layout `family` và `news`, tìm kiếm, tag, sitemap.
+Worker gọi `/api/revalidate` sau mỗi job, image production (Dockerfile, `output: standalone` đã bật), layout `news`, route handler đếm view (`/api/hit`), tìm kiếm, tag, sitemap.

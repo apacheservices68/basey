@@ -18,3 +18,18 @@ export function slugFromSegments(segments: string[] | undefined): string | null 
   name = name.replace(/\.htm$/, '');
   return SLUG.test(name) ? name : null;
 }
+
+export interface PageRoute {
+  pageSlug: string;
+  articleSlug?: string;
+}
+
+// 12072026 Routes of a news site: `/` and `/<slug>.htm` are pages, `/article/<slug>.htm` is the detail page showing that article.
+export function routeFromSegments(segments: string[] | undefined): PageRoute | null {
+  if (segments && segments.length === 2 && segments[0] === 'article') {
+    const articleSlug = slugFromSegments([segments[1]]);
+    return articleSlug === null ? null : { pageSlug: 'detail', articleSlug };
+  }
+  const pageSlug = slugFromSegments(segments);
+  return pageSlug === null ? null : { pageSlug };
+}

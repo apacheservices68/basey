@@ -133,8 +133,10 @@ services:
       HOME: /tmp
       NEXT_TELEMETRY_DISABLED: "1"
       API_BASE_URL: http://api.yii2-starter-kit.internal
-      # Pilot: the new host shows the content of the existing `dailynail` app without touching its domain.
-      SITE_APP: dailynail
+      # 12072026 host=app pairs: each new host shows the content of an existing app without touching that app's own domain.
+      SITE_MAP: dailynails2.yii2-starter-kit.localhost=dailynail,afamily2.yii2-starter-kit.localhost=afamily
+      # Apps drawn by React pages (src/sites); the others are HTML documents from the route handler.
+      REACT_APPS: afamily
       REVALIDATE_SECONDS: "30"
       REVALIDATE_SECRET: ${NEXT_REVALIDATE_SECRET:-}
       PUBLIC_GA_MEASUREMENT_ID: ${PUBLIC_GA_MEASUREMENT_ID:-}
