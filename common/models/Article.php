@@ -189,8 +189,17 @@ class Article extends ActiveRecord
             [['thumbnail_base_url', 'thumbnail_path'], 'string', 'max' => 1024],
             [['title'], 'string', 'max' => 512],
             [['view', 'slug'], 'string', 'max' => 255],
-            [['attachments', 'metas', 'thumbnail', 'thumbnailResource', 'tagNames', 'terms', 'term', 'priority', 'seo_title', 'seo_image', 'seo_description', 'seo_keyword'], 'safe'],
+            # 12072026 Terms: a primary is required once terms are chosen; priorities are 0..N (Termable::termInputErrors).
+            [['term'], 'validateTermInput', 'skipOnEmpty' => false],
+            [['attachments', 'metas', 'thumbnail', 'thumbnailResource', 'tagNames', 'terms', 'term', 'termPriority', 'priority', 'seo_title', 'seo_image', 'seo_description', 'seo_keyword'], 'safe'],
         ];
+    }
+
+    public function validateTermInput(): void
+    {
+        foreach ($this->termInputErrors() as $attribute => $message) {
+            $this->addError($attribute, $message);
+        }
     }
 
     /**

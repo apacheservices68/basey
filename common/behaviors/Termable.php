@@ -1,6 +1,7 @@
 <?php
 namespace common\behaviors;
 
+use common\components\article\TermPriorityLevels;
 use yii\base\Behavior;
 use yii\base\Event;
 use yii\db\ActiveRecord;
@@ -47,6 +48,11 @@ class Termable extends Behavior
      */
     public $data = 'data';
     /**
+     * Priority inside each term, posted as termPriority[termId] = 0..N. Null = keep what is stored.
+     * @var array<int|string,int|string>|null
+     */
+    public $termPriority;
+    /**
      * @var bool
      */
     public $removeUnusedTags = false;
@@ -77,6 +83,10 @@ class Termable extends Behavior
      */
     public function afterSave(Event $event)
     {
+        # 12072026 Nothing about terms was submitted (console, API, a plain field update): leave the stored rows alone.
+        if ($this->terms === null && $this->term === null) {
+            return;
+        }
         // Get value of terms
         if($this->terms === null) {
             $this->terms  = $this->owner->{$this->attribute};
@@ -89,11 +99,13 @@ class Termable extends Behavior
         # 12072026 A multi-select with nothing chosen posts "" (a string), not an array; drop empty values so foreach never sees a string.
         $this->terms = array_values(array_filter((array)$this->terms, static fn ($v) => $v !== '' && $v !== null));
 
+        $relation = $this->owner->getRelation($this->relation);
+        $pivot = $relation->via->from[0];
+        # 12072026 The rows are rewritten below, so read the stored priorities first to keep the ones not submitted.
+        $stored = $this->storedPriorities($pivot);
         if (!$this->owner->getIsNewRecord()) {
             $this->beforeDelete($event);
         }
-        $relation = $this->owner->getRelation($this->relation);
-        $pivot = $relation->via->from[0];
         /** @var ActiveRecord $class */
         $class = $relation->modelClass;
         $rows = [];
@@ -109,22 +121,65 @@ class Termable extends Behavior
             }
             $term = $class::findOne([$this->findValue => $name]);
             $updatedTags[] = $term;
-            $rows[] = [$name, $this->owner->getPrimaryKey(), 0];
+            $rows[] = [$name, $this->owner->getPrimaryKey(), 0, $this->priorityFor($name, $stored)];
         }
 
         # 12072026 The primary term is saved even when it was not ticked in the list; no primary chosen means no primary row.
         if ($primary > 0) {
             $updatedTags[] = $class::findOne([$this->findValue => $primary]);
-            $rows[] = [$primary, $this->owner->getPrimaryKey(), 1];
+            $rows[] = [$primary, $this->owner->getPrimaryKey(), 1, $this->priorityFor($primary, $stored)];
         }
         if (!empty($rows)) {
             $this->owner->getDb()
                 ->createCommand()
-                ->batchInsert($pivot, ['term_id','article_id','data'], $rows)
+                ->batchInsert($pivot, ['term_id', 'article_id', 'data', 'priority'], $rows)
                 ->execute();
         }
 
         $this->owner->populateRelation($this->relation, $updatedTags);
+    }
+
+    # 12072026 Submitted priority wins, then the stored one, then normal; always clamped to the site levels.
+    private function priorityFor(int $termId, array $stored): int
+    {
+        $given = is_array($this->termPriority) ? $this->termPriority : [];
+        return TermPriorityLevels::app()->clamp($given[$termId] ?? $stored[$termId] ?? TermPriorityLevels::NORMAL);
+    }
+
+    /**
+     * @return array<int,int> term_id => priority currently stored for the owner
+     */
+    private function storedPriorities(string $pivot): array
+    {
+        $rows = (new Query())->select(['term_id', 'priority'])->from($pivot)
+            ->where(['article_id' => $this->owner->getPrimaryKey()])->all($this->owner->getDb());
+        return array_column($rows, 'priority', 'term_id');
+    }
+
+    /**
+     * Form-level rules for the posted terms: a primary term is required once any term is chosen, and every
+     * posted priority must be a whole number inside the site levels.
+     *
+     * @return array<string,string> attribute => message, empty when valid or when no term data was posted
+     */
+    public function termInputErrors(): array
+    {
+        if ($this->terms === null && $this->term === null) {
+            return [];
+        }
+        $errors = [];
+        $chosen = array_filter((array)$this->terms, static fn ($v) => $v !== '' && $v !== null);
+        if ((int)$this->term === 0 && $chosen !== []) {
+            $errors['term'] = t('backend', 'Choose the primary term of this article.');
+        }
+        $levels = TermPriorityLevels::app();
+        foreach ((array)$this->termPriority as $value) {
+            if (!$levels->isValid($value)) {
+                $errors['termPriority'] = t('backend', 'Priority must be a whole number from 0 to {max}.', ['max' => $levels->max()]);
+                break;
+            }
+        }
+        return $errors;
     }
 
     /**

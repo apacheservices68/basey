@@ -17,7 +17,8 @@ use yii\db\ActiveQuery;
  * @property int $id
  * @property int $term_id
  * @property int $article_id
- * @property int $data
+ * @property int $data 1 = primary term, 0 = secondary
+ * @property int $priority priority inside the term, 0 normal, 1..N per site
  * @property int $created_at
  * @property int $updated_at
  */
@@ -42,6 +43,8 @@ class ArticleTerm extends \yii\db\ActiveRecord
         return [
             [['term_id', 'article_id', 'data'], 'required'],
             [['data', 'created_at', 'updated_at'], 'integer'],
+            # 12072026 Priority inside the term: 0 normal, 1..N per site (see TermPriorityLevels).
+            [['priority'], 'integer', 'min' => 0],
         ];
     }
 
@@ -55,6 +58,7 @@ class ArticleTerm extends \yii\db\ActiveRecord
             'term_id' => 'Term ID',
             'article_id' => 'Article ID',
             'data' => 'Data',
+            'priority' => 'Priority',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
         ];
@@ -72,7 +76,7 @@ class ArticleTerm extends \yii\db\ActiveRecord
     }
 
     public static function findByArticle($id){
-        return static::find()->select(['term_id', 'article_id', 'data'])->where('article_id = :id', [
+        return static::find()->select(['term_id', 'article_id', 'data', 'priority'])->where('article_id = :id', [
             'id' => $id,
         ])->asArray()->all();
     }
