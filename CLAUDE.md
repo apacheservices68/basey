@@ -20,6 +20,11 @@ Use `--glob '!{vendor,packages,node_modules}'`-style excludes with any search. E
 - Header/docblock author tag: `@author Banh Vinh <apacheservices68@gmail.com>`.
 - Never add Claude/Anthropic as author or co-author, in code or in commits/PRs (no `Co-Authored-By`, no "Generated with" lines). Git identity is set in settings.
 
+## Database rules (owner, 12072026)
+- Every integer primary key is `bigPrimaryKey()` (BIGINT); columns that point at it (`*_id`, `parent`, `created_by`, `creator`...) are BIGINT too. `tests/common/unit/SchemaKeysTest` enforces it.
+- Add an index for every column used to look rows up (WHERE/JOIN/ORDER), plus composites such as `(slug,status)`. Name them `idx_<table>_<columns>` (unique: `uq_<table>_<columns>`) and drop them in `down()`. Old migrations are never edited; add a new one (`common\components\db\KeyWidener` widens keys and adds missing indexes idempotently).
+- `term.slug` is unique per taxonomy (blocks/menus use the term id); feed readers look terms up by taxonomy + slug.
+
 ## Workflow
 1. **ON HOLD (owner is planning it; do NOT merge or fetch upstream unless asked)** Merge latest upstream **yii2-starter-kit** (https://github.com/yii2-starter-kit/yii2-starter-kit) into this repo and resolve conflicts. Keep local customisations in `lib/`, `common/`, `zyz_*` packages.
 2. Run tests (Codeception) in Docker; backend and frontend must both boot and pass.
