@@ -6,6 +6,7 @@ Author: Banh Vinh <apacheservices68@gmail.com>
 
 ### Daily Nails site (2026-12-07)
 - New site `dailynail` (rawhtml layout, 10 pages, blocks split per section) built from a rebranded static theme; images registered in the Resource tool as jpg and served as webp. Console `dailynail/register-images|seed`, build scripts in `docs/dailynail-site/`, notes in `docs/dailynail-site.md`.
+- Own 404 page (header/footer kept, large gradient 404, blue/orange palette), centred header logo on mobile, social links and business hours from the owner's Facebook/Yelp pages.
 - Raw HTML blocks accept `{{env:PUBLIC_*}}` placeholders; nginx serves `/dailynail/` assets with CORS.
 
 ### Hit counter (2026-12-07)

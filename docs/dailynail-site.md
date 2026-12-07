@@ -10,8 +10,8 @@ A copy of a static salon theme, rebranded **Daily Nails** (ocean blue + orange a
 5. `php console/yii dailynail/seed --site=...` creates the app, `raw_html` blocks and pages; the feed worker publishes them to Redis.
 
 ## Notes
-- Business data (address 15 Main St, Gray ME 04039; phone (207) 657-1019; hours) must be confirmed by the owner; edit the `content contact`, `footer *` blocks in Page builder > Blocks.
+- Business data (phone, GA id) must be confirmed by the owner; edit the `content contact`, `footer *` blocks in Page builder > Blocks.
 - Google Analytics id comes from `.env`: `PUBLIC_GA_MEASUREMENT_ID` (placeholder `G-DAILYN0000`); blocks use `{{env:PUBLIC_GA_MEASUREMENT_ID}}`. Only `PUBLIC_*` names are readable from blocks.
 - Forms are kept but not connected (the original posted to its own ASP.NET backend); those ajax calls are disabled. E-Gift links point to `#`.
-- Facebook and Yelp icons of the original salon were removed; the Google link is the owner's.
+- Facebook and Yelp icons point to the owner's pages (Facebook `Daily-Nails-100067800857964`, Yelp `daily-nails-gray`); the Google link is the owner's. Hours (Mon-Sat 9am-7pm, Sun closed) and the address come from the Yelp listing. Custom 404 block (`404`, page `404-page`) is mirrored to a static file by the worker; the mobile header logo is centred by CSS appended to `theme.css`.
 - Generated assets (`storage/web/dailynail`, resources, blocks) are data, not code: rebuild with the steps above on a new machine.

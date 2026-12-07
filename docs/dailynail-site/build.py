@@ -60,6 +60,8 @@ def rewrite_html_assets(t):
     t=re.sub(r'''\b(src|href|data-src|data-bg|data-background|data-image|poster|content)=(["'])([^"']+)\2''',attr,t)
     return rewrite_css_urls(t,'')
 
+FACEBOOK='https://www.facebook.com/p/Daily-Nails-100067800857964/'
+YELP='https://www.yelp.com/biz/daily-nails-gray'
 # ---------- text ----------
 def rewrite_text(t,page):
     t=re.sub(r'<!-- Mirrored from[^>]*-->\n?','',t)
@@ -67,7 +69,9 @@ def rewrite_text(t,page):
     t=re.sub(r'\s*<script[^>]*freevisitorcounters[^>]*></script>','',t)
     t=t.replace('&#39;',"'")
     t=re.sub(r'href="page-[a-z-]+\.html"','href="#"',t)
-    t=re.sub(r'\s*<a [^>]*href="https://www\.(?:facebook|yelp)\.com[^>]*>.*?</a>','',t,flags=re.S)
+    t=re.sub(r'href="https://www\.facebook\.com/[^"]*"','href="%s"'%FACEBOOK,t)
+    t=re.sub(r'href="https://www\.yelp\.com/[^"]*"','href="%s"'%YELP,t)
+    t=t.replace('Monday - Friday: 10:00am - 7:00pm<br />Saturday: 10:00am - 7:00pm<br />Sunday: 11:00am - 6:00pm','Monday - Saturday: 9:00am - 7:00pm<br />Sunday: Closed')
     t=re.sub(r'href="https://www\.google\.com/search\?[^"]*"',f'href="{GOOGLE}"',t)
     t=re.sub(r'<iframe src="https://www\.google\.com/maps/embed[^"]*"',f'<iframe src="{MAPS}"',t)
     t=t.replace('https://sindynailsandspa.com/','/')
@@ -96,7 +100,7 @@ def rewrite_text(t,page):
     t=re.sub(r'<form([^>]*)\saction="[^"]*"',r'<form\1 action="#"',t)
     t=re.sub(r'<form(?![^>]*onsubmit)',r'<form onsubmit="return false;"',t)
     return t
-leftovers=re.compile(r"sindy|fredericksburg|22407|southpoint|myesalon|spacepos|DQBN|yelp\.com|facebook\.com|540-|540\d{7}",re.I)
+leftovers=re.compile(r"sindy|fredericksburg|22407|southpoint|myesalon|spacepos|DQBN|540-|540\d{7}",re.I)
 
 def js_patch(txt,name):
     if name.endswith('.js') and 'dealprocess.aspx' in txt:
@@ -105,6 +109,14 @@ def js_patch(txt,name):
     if name=='flyer.js':
         txt=txt.replace('fLoadFlyer();','/* fLoadFlyer(); no backend yet */',1)
     if name=='theme.css':
+        txt+='''
+
+/* 12072026 Mobile header: logo centred between the page edges (iPhone 16 Pro Max is 440px wide); the menu button keeps the right corner. */
+@media (max-width: 991.98px) {
+	.sk__mobile-main-logo { left: 0 !important; right: 0; width: 100%; text-align: center; pointer-events: none; }
+	.sk__mobile-main-logo img { display: inline-block; width: auto !important; max-width: 56vw; height: 72px !important; margin: 6px auto 0 !important; padding-left: 0 !important; pointer-events: auto; }
+}
+'''
         txt=txt.replace('height: 140px;\n\twidth: 55px;','height: auto;\n\twidth: 55px;',1)
     if name=='notification.js':
         # 12072026 The deal banner came from the original salon's ASP.NET backend; no backend yet, so it is not requested.
@@ -136,6 +148,33 @@ for n in names:
     pages[slug_of(n)]=dict(name=slug_of(n).replace('-',' ').title(),title=title,description=desc,keywords=kw,blocks=names_)
     for k,h in parts:
         for m in leftovers.finditer(h): print('LEFTOVER',n,k,h[max(0,m.start()-50):m.end()+40].replace('\n',' '))
+
+NOT_FOUND_CSS='''<style>
+.dn-404{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:140px 20px 80px;background:radial-gradient(ellipse at 50% 38%,#ffffff 0%,#e9f3fc 55%,#d3e6f7 100%);overflow:hidden}
+.dn-404 .dn-code{font-family:'Syncopate',sans-serif;font-weight:700;line-height:.9;letter-spacing:-.02em;font-size:clamp(7rem,30vw,24rem);margin:0;background:linear-gradient(120deg,#1e6fb8 0%,#2e96dc 55%,#ff8f2a 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 18px 24px rgba(30,111,184,.28))}
+.dn-404 h1{font-family:'Poppins',sans-serif;font-weight:600;font-size:clamp(1.25rem,3.2vw,2rem);color:#14416b;margin:.4em 0 .2em}
+.dn-404 p{font-family:'Lato',sans-serif;color:#4a6a86;font-size:1.1rem;max-width:560px;margin:0 auto 1.8rem}
+.dn-404 .dn-btn{display:inline-block;font-family:'Poppins',sans-serif;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#fff;background:#1e6fb8;padding:14px 36px;border-radius:40px;border-bottom:3px solid #ff8f2a;box-shadow:0 10px 24px rgba(30,111,184,.35);transition:transform .2s,background .2s}
+.dn-404 .dn-btn:hover{background:#185a96;transform:translateY(-2px);color:#fff}
+</style>'''
+NOT_FOUND_BODY=NOT_FOUND_CSS+'''
+<section class="dn-404">
+	<div class="dn-code">404</div>
+	<h1>Oops! This page could not be found.</h1>
+	<p>The page may have been moved or no longer exists. Let us take you back to Daily Nails.</p>
+	<a class="dn-btn" href="/">Back to Home</a>
+</section>
+'''
+ga=''
+for l in open(REPO+'/.env'):
+    if l.startswith('PUBLIC_GA_MEASUREMENT_ID='): ga=l.split('=',1)[1].strip()
+def plain(h): return h.replace('{{env:PUBLIC_GA_MEASUREMENT_ID}}',ga)   # 404 is served as a static file: no placeholder replacement there
+head=re.sub(r'<title>.*?</title>','<title>404 Page Not Found | Daily Nails of Gray, ME 04039</title>',blocks['head contact'],flags=re.S)
+head=re.sub(r'(<meta name="description" content=")[^"]*','\\1Page not found. Daily Nails, 15 Main St, Gray, ME 04039.',head)
+head=head.replace('</head>','<meta name="robots" content="noindex"></head>',1)
+parts=[head,blocks[pages['contact']['blocks'][1]],NOT_FOUND_BODY,blocks[pages['contact']['blocks'][3]],blocks[pages['contact']['blocks'][4]]]
+blocks['404']=plain(''.join(parts))
+pages['404-page']=dict(name='404 Page',title='404 Page Not Found | Daily Nails',description='Page not found',keywords='',blocks=['404'])
 json.dump(dict(blocks=blocks,pages=pages),open(REPO+'/console/runtime/dailynail/site.json','w'),ensure_ascii=False)
 print(len(blocks),'blocks',len(pages),'pages')
 
