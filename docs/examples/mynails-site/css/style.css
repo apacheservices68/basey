@@ -1,0 +1,7 @@
+body{margin:0;font-family:Georgia,serif;color:#3a2a30;background:#fff7fa}
+header{background:#d6336c;color:#fff;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center}
+header a{color:#fff;margin-left:1.2rem;text-decoration:none;font-family:system-ui,sans-serif}
+.hero{padding:4rem 2rem;text-align:center}.hero img{max-width:320px}
+main{max-width:860px;margin:0 auto;padding:2rem}
+table{width:100%;border-collapse:collapse}td,th{padding:.6rem;border-bottom:1px solid #f0c6d6;text-align:left}
+footer{text-align:center;padding:2rem;color:#8a6a75}

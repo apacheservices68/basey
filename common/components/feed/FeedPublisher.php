@@ -38,6 +38,8 @@ final class FeedPublisher
         foreach ($jobs as [$kind, $id]) {
             Yii::$app->get('rmb')->push(new FeedJob(['kind' => $kind, 'id' => $id]));
         }
+        # 12062026 Refresh the domain map cache file now, unless the batch is only articles (they never change the map).
+        array_filter($jobs, static fn ($j) => $j[0] !== FeedIndexer::KIND_ARTICLE) && \common\components\app\AppRegistry::rebuild();
     }
 
     public static function discard(): void

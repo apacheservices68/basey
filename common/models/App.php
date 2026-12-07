@@ -110,8 +110,10 @@ class App extends \yii\db\ActiveRecord
     public function afterSave($insert, $changedAttributes)
     {
         parent::afterSave($insert, $changedAttributes);
-        # 12062026 Make the change effective now instead of after the 3600s cache TTL.
-        AppRegistry::flush();
+        # 12062026 Rebuild the cache file right away; readers never query MySQL, so this is the only way the change shows up.
+        AppRegistry::rebuild();
+        # 12062026 `.env` keeps the domain map too (backup used when the cache file is missing).
+        \common\components\app\EnvDomainFile::default()->save((string)$this->slug, $this->domain, (int)$this->status === self::STATUS_ACTIVE, $changedAttributes['domain'] ?? null);
     }
 
     /**
@@ -120,6 +122,7 @@ class App extends \yii\db\ActiveRecord
     public function afterDelete()
     {
         parent::afterDelete();
-        AppRegistry::flush();
+        AppRegistry::rebuild();
+        \common\components\app\EnvDomainFile::default()->remove($this->domain);
     }
 }

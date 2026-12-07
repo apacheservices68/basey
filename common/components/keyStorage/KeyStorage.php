@@ -170,6 +170,8 @@ class KeyStorage extends Component
     public function remove($key)
     {
         unset($this->values[$key]);
+        # 12062026 Drop the cached copy too, otherwise get() keeps serving a removed value until the cache expires.
+        Yii::$app->cache->delete($this->getCacheKey($key));
         return call_user_func($this->modelClass . '::deleteAll', ['key' => $key]);
     }
 }

@@ -212,7 +212,7 @@ class FeedSyncTest extends Unit
         $this->indexer->syncKey('fsync.key');
         $layer = new RedisCacheLayer();
         try {
-            $this->assertSame(AppRegistry::domains(true), $layer->getApps());
+            $this->assertSame(AppRegistry::build(), $layer->getApps());
             $this->assertSame('fsync-layer', $layer->getTermDetail('fsync-layer', 'slug')['slug']);
             $this->assertSame('hello', $layer->getKeyStorageItem('fsync.key'));
         } finally {

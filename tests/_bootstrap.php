@@ -18,7 +18,7 @@ defined('YII_APP_BASE_PATH') or define('YII_APP_BASE_PATH', dirname(__DIR__));
 $dotenv = \Dotenv\Dotenv::createUnsafeImmutable(YII_APP_BASE_PATH);
 $dotenv->safeLoad();
 # 12062026 Unit tests always read MySQL and use an isolated feed key prefix, whatever .env says.
-foreach (['DATA_DRIVER' => 'db', 'DATA_PREFIX' => 'zyztest', 'FEED_S3_BUCKET' => 'feedtest', 'FEED_S3_ENDPOINT' => 'http://s3:9090', 'FEED_ES_URL' => 'http://elasticsearch:9200', 'FEED_SINKS' => 'redis'] as $k => $v) {
+foreach (['DATA_DRIVER' => 'db', 'DATA_PREFIX' => 'zyztest', 'FEED_S3_BUCKET' => 'feedtest', 'FEED_S3_ENDPOINT' => 'http://s3:9090', 'FEED_ES_URL' => 'http://elasticsearch:9200', 'FEED_SINKS' => 'redis', 'FEED_MIRROR_DIR' => sys_get_temp_dir() . '/zyztest-feed-mirror', 'APP_ENV_FILE' => sys_get_temp_dir() . '/zyztest.env'] as $k => $v) {
     putenv("$k=$v");
     $_ENV[$k] = $_SERVER[$k] = $v;
 }

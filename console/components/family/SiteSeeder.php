@@ -39,6 +39,9 @@ final class SiteSeeder
     /** @var array<string,int> block key => block id */
     private array $blocks = [];
 
+    # 12062026 Pure HTML on purpose: no assets, no data, so it renders while Redis/MySQL/S3/Elasticsearch are down.
+    private const NOT_FOUND_HTML = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404 - Không tìm thấy trang</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff7fa;color:#3b2a31;font-family:system-ui,sans-serif;text-align:center}.c{font-size:7rem;font-weight:800;color:#d6336c;line-height:1}a{display:inline-block;margin-top:1rem;padding:.7rem 1.6rem;border-radius:.5rem;background:#d6336c;color:#fff;text-decoration:none;font-weight:600}</style></head><body><main><div class="c">404</div><h1>Không tìm thấy trang</h1><p>Trang bạn tìm không tồn tại hoặc đang tạm thời không truy cập được.</p><a href="/">Về trang chủ</a></main></body></html>';
+
     /**
      * @return array{pages:int,blocks:int}
      */
@@ -91,7 +94,7 @@ final class SiteSeeder
     private function seedBlocks(): void
     {
         $this->block('menu', 'family_menu', ['menu_id' => self::MENU_KEY, 'brand' => 'Nhà Mình', 'tagline' => 'Chuyện nhà, chuyện đời']);
-        $this->block('hero', 'family_hero', ['term' => 0, 'number' => 5]);
+        $this->block('hero', 'family_hero', ['term' => 0, 'number' => 5, 'lead' => 'priority']);
         foreach (Term::find()->where(['slug' => array_keys(CategoryCatalog::all()), 'taxonomy_id' => ArticleFeed::TAXONOMY_ID])->all() as $term) {
             $this->block('section-' . $term->slug, 'family_list', ['title' => '', 'term' => (int)$term->id, 'number' => 5, 'style' => 'section', 'order' => 'latest', 'paginate' => 0]);
         }
@@ -100,6 +103,7 @@ final class SiteSeeder
         $this->block('latest', 'family_list', ['title' => 'Tin mới', 'term' => 0, 'number' => 6, 'style' => 'compact', 'order' => 'latest', 'paginate' => 0]);
         $this->block('article', 'family_article', ['related' => 6]);
         $this->block('ad', 'family_html', ['title' => 'Quảng cáo', 'css_class' => 'text-center', 'html' => '<div style="background:#fff0f6;border:2px dashed #d6336c;padding:60px 0;color:#d6336c;font-weight:700">300 x 250</div>']);
+        $this->block('not-found', 'family_html', ['title' => '', 'css_class' => '', 'html' => self::NOT_FOUND_HTML]);
         $this->block('footer', 'family_html', ['title' => '', 'css_class' => '', 'html' => '<div class="container"><strong>Nhà Mình</strong> · Trang tin mẫu dùng để thử nghiệm page builder. Toàn bộ nội dung và hình ảnh là dữ liệu giả.</div>']);
     }
 
@@ -116,6 +120,8 @@ final class SiteSeeder
         foreach (CategoryCatalog::all() as $slug => $category) {
             $this->page($slug, $category['name'], 'category', [self::HEADER => ['menu'], self::CONTENT => ['category-list'], self::SIDEBAR => $sidebar, self::FOOTER => ['footer']], $category['description']) && $count++;
         }
+        # 12062026 Name "404 page", slug afamily-404-page: its HTML is mirrored to a file and served on every 404.
+        $this->page('404-page', '404 page', 'blank', [self::CONTENT => ['not-found']]) && $count++;
         return $count;
     }
 

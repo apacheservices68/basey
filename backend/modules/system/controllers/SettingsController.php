@@ -21,6 +21,14 @@ class SettingsController extends Controller
                         'enabled' => Yii::t('backend', 'Enabled'),
                     ],
                 ],
+                'frontend.debug' => [
+                    'label' => Yii::t('backend', 'Frontend debug (0 = show 404 page on errors, 1 = show debug page)'),
+                    'type' => FormModel::TYPE_DROPDOWN,
+                    'items' => [
+                        '0' => Yii::t('backend', '0 - 404 page on'),
+                        '1' => Yii::t('backend', '1 - Debug on, 404 page off'),
+                    ],
+                ],
                 'adminlte.body-small-text' => [
                     'label' => Yii::t('backend', 'Body small text'),
                     'type' => FormModel::TYPE_CHECKBOX,

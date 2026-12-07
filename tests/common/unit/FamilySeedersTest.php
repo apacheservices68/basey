@@ -99,12 +99,12 @@ class FamilySeedersTest extends Unit
     {
         $this->articles()->seed(2);
         $result = (new SiteSeeder())->seed();
-        $this->assertSame(['pages' => 9, 'blocks' => 15], $result);
+        $this->assertSame(['pages' => 10, 'blocks' => 16], $result);
 
         $app = App::findOne(['slug' => SiteSeeder::APP_SLUG]);
         $this->assertSame(SiteSeeder::DOMAIN, $app->domain);
-        $this->assertSame(SiteSeeder::APP_SLUG, AppRegistry::domains(true)['http://' . SiteSeeder::DOMAIN]);
-        $this->assertSame(SiteSeeder::APP_SLUG, AppRegistry::domains(true)['http://' . SiteSeeder::INTERNAL_DOMAIN]);
+        $this->assertSame(SiteSeeder::APP_SLUG, AppRegistry::build()['http://' . SiteSeeder::DOMAIN]);
+        $this->assertSame(SiteSeeder::APP_SLUG, AppRegistry::build()['http://' . SiteSeeder::INTERNAL_DOMAIN]);
 
         $menu = json_decode((string)(new Query())->select('items')->from('{{%widget_menu}}')->where(['key' => SiteSeeder::MENU_KEY])->scalar(), true);
         $this->assertCount(8, $menu);

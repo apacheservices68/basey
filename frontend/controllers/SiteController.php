@@ -61,11 +61,19 @@ class SiteController extends FrontendController
      */
     public function actionIndex()
     {
-        # 12062026 Opt-in per app: other domains keep the starter-kit index at "/".
+        # 12072026 Every app shows its "{app}-home" page at "/", except the old demo apps that keep the starter-kit index.
+        # A new site therefore only needs its home page created in the backend; no code or config change.
         $slug = detectPageSlug('home');
         $app = explode('-', $slug, 2)[0];
-        if ($slug !== 'home' && in_array($app, Yii::$app->params['pageBuilderHomeApps'] ?? [], true)) {
-            return parent::renderPageSlug($slug);
+        if ($slug !== 'home' && !in_array($app, Yii::$app->params['starterKitHomeApps'] ?? [], true)) {
+            try {
+                return parent::renderPageSlug($slug);
+            } catch (\yii\web\HttpException $e) {
+                # 12072026 No home page yet: show the starter-kit index instead of an error.
+                if ((int)$e->statusCode !== 404) {
+                    throw $e;
+                }
+            }
         }
         return $this->render('index');
     }

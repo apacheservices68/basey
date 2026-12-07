@@ -52,7 +52,12 @@ tests/_output/
 
 # Runtime data and uploads
 /*/runtime/*
+/storage/feed/*
 /storage/cache/*
+# 12072026 Files uploaded with the backend File Manager (its root is storage/web) are data, not code.
+/storage/web/*
+!/storage/web/index.php
+!/storage/web/source
 /storage/web/source/*
 *.log
 

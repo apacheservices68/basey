@@ -43,6 +43,7 @@ class WidgetMenu extends ActiveRecord
     public function behaviors()
     {
         return [
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'menu', 'idAttribute' => 'key'],
             'cacheInvalidate' => [
                 'class'          => CacheInvalidateBehavior::class,
                 'cacheComponent' => 'frontendCache',

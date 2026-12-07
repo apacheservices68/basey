@@ -53,10 +53,7 @@ final class LayoutProvider
 
     private static function fromKeyStorage(string $layout): string
     {
-        try {
-            return (string)Yii::$app->keyStorage->get(self::keyFor($layout), '');
-        } catch (\Throwable) {
-            return '';
-        }
+        # 12062026 No try/catch: if the setting cannot be read (Redis down) the page must fail to 404, not silently use MySQL.
+        return (string)Yii::$app->keyStorage->get(self::keyFor($layout), '');
     }
 }

@@ -10,33 +10,76 @@ use Yii;
 /**
  * Resolves the "domain => app slug" map used to prefix page slugs.
  *
- * Source order: `.env` (APP_CONFIG_DEFAULT) is the base and always available;
- * active rows of the `app` table override or extend it.
+ * # 12062026 Reading never touches MySQL: domains() returns the cache file, and when that is missing the `.env`
+ * map (APP_CONFIG_DEFAULT). Only rebuild()/build() read the `app` table; they run in the backend after an App
+ * is saved and in the feed worker after every job, and write the cache file with no expiry.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
 final class AppRegistry
 {
-    private const CACHE_TTL = 3600;
     private const DEFAULT_ENV = 'http://yii2-starter-kit.local,defaults|http://bhd.localhost,bhd';
 
     # 12062026 Both schemes are emitted because detectDomain() returns the scheme of the current request.
     private const SCHEMES = ['http://', 'https://'];
 
     /**
+     * Read-only: the cache file, or the `.env` map when there is none. Never queries MySQL.
+     *
      * @return array<string,string> "scheme://host" => app slug
      */
-    public static function domains(bool $bypassCache = false): array
+    public static function domains(): array
     {
-        if ($bypassCache) {
-            return self::build();
+        $cached = self::cache()->get(self::cacheKey());
+        return is_array($cached) ? $cached : self::fromEnv();
+    }
+
+    /**
+     * App slug that owns a host (scheme, port and case are ignored), or null. Same read-only rules as domains().
+     */
+    public static function slugFor(string $hostInfo): ?string
+    {
+        $host = self::normalizeHost($hostInfo);
+        foreach (self::domains() as $domain => $slug) {
+            if ($host !== '' && self::normalizeHost((string)$domain) === $host) {
+                return (string)$slug;
+            }
         }
-        return Yii::$app->cache->getOrSet(self::cacheKey(), static fn (): array => self::build(), self::CACHE_TTL);
+        return null;
+    }
+
+    /**
+     * Rebuild the cache file from `.env` + the `app` table. A failed DB read keeps the previous cache untouched.
+     *
+     * @return array<string,string>
+     */
+    public static function rebuild(): array
+    {
+        try {
+            $map = self::build();
+        } catch (\Throwable $e) {
+            Yii::warning('AppRegistry: rebuild skipped, DB unavailable. ' . $e->getMessage(), __METHOD__);
+            return self::domains();
+        }
+        # 12062026 Duration 0 = never expires; the file only changes when something rebuilds it.
+        self::cache()->set(self::cacheKey(), $map, 0);
+        return $map;
     }
 
     public static function flush(): void
     {
-        Yii::$app->cache->delete(self::cacheKey());
+        self::cache()->delete(self::cacheKey());
+    }
+
+    /**
+     * Fresh map from `.env` + the `app` table, nothing is cached. The only method that reads MySQL; throws when the DB fails.
+     *
+     * @return array<string,string>
+     */
+    public static function build(): array
+    {
+        # 12062026 DB wins over .env for the same key.
+        return array_merge(self::fromEnv(), self::fromDb());
     }
 
     /**
@@ -52,13 +95,7 @@ final class AppRegistry
         return strtolower((string)($host ?: ''));
     }
 
-    private static function build(): array
-    {
-        # 12062026 DB wins over .env for the same key, but a DB failure must never break the site.
-        return array_merge(self::fromEnv(), self::fromDb());
-    }
-
-    private static function fromEnv(): array
+    public static function fromEnv(): array
     {
         $map = [];
         foreach (explode('|', (string)env('APP_CONFIG_DEFAULT', self::DEFAULT_ENV)) as $pair) {
@@ -72,17 +109,12 @@ final class AppRegistry
 
     private static function fromDb(): array
     {
-        try {
-            $rows = App::find()
-                ->select(['domain', 'slug'])
-                ->where(['status' => App::STATUS_ACTIVE])
-                ->andWhere(['not', ['domain' => null]])
-                ->asArray()
-                ->all();
-        } catch (\Throwable $e) {
-            Yii::warning('AppRegistry: DB unavailable, using .env only. ' . $e->getMessage(), __METHOD__);
-            return [];
-        }
+        $rows = App::find()
+            ->select(['domain', 'slug'])
+            ->where(['status' => App::STATUS_ACTIVE])
+            ->andWhere(['not', ['domain' => null]])
+            ->asArray()
+            ->all();
 
         $map = [];
         foreach ($rows as $row) {
@@ -95,6 +127,12 @@ final class AppRegistry
             }
         }
         return $map;
+    }
+
+    # 12062026 `fileCache` exists in every app (web, console, worker) with the same path, unlike `cache` which differs per app.
+    private static function cache(): \yii\caching\CacheInterface
+    {
+        return Yii::$app->get('fileCache');
     }
 
     private static function cacheKey(): string

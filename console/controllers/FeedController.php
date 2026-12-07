@@ -12,6 +12,7 @@ use common\components\feed\FeedStore;
 use common\models\Article;
 use common\models\KeyStorageItem;
 use common\models\Term;
+use common\models\WidgetMenu;
 use yii\console\Controller;
 use yii\console\ExitCode;
 use yii\db\ActiveRecord;
@@ -62,7 +63,7 @@ class FeedController extends Controller
     public function actionStatus(): int
     {
         $store = FeedStore::app();
-        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage'] as $pattern => $label) {
+        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage', 'menu:*' => 'menus'] as $pattern => $label) {
             $this->stdout(sprintf("%-12s %d\n", $label, $store->countKeys($pattern)));
         }
         $this->stdout(sprintf("%-12s %s\n", 'apps', $store->getJson('apps') ? 'yes' : 'no'));
@@ -85,6 +86,7 @@ class FeedController extends Controller
             FeedIndexer::KIND_PAGE => $this->column(DynamicPage::find()),
             FeedIndexer::KIND_BLOCK => $this->column(Block::find()),
             FeedIndexer::KIND_KEY => KeyStorageItem::find()->select('key')->column(),
+            FeedIndexer::KIND_MENU => WidgetMenu::find()->select('key')->column(),
             FeedIndexer::KIND_APPS => [0],
             default => throw new \InvalidArgumentException("Unknown kind: $kind"),
         };

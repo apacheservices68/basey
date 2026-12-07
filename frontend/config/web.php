@@ -3,7 +3,7 @@ $config = [
     'homeUrl' => Yii::getAlias('@frontendUrl'),
     'controllerNamespace' => 'frontend\controllers',
     'defaultRoute' => 'site/index',
-    'bootstrap' => ['maintenance'],
+    'bootstrap' => [common\components\feed\DataPlaneGuard::class, 'maintenance'],
     'modules' => [
         'user' => [
             'class' => frontend\modules\user\Module::class,
@@ -38,9 +38,13 @@ $config = [
                 ]
             ]
         ],
+        # 12062026 Key-Value Storage `frontend.debug`: 0 = standalone 404 page for every error, 1 = full debug page.
         'errorHandler' => [
+            'class' => common\components\error\SwitchableErrorHandler::class,
             'errorAction' => 'site/error'
         ],
+        # 12062026 With DATA_DRIVER=redis the frontend reads its settings from the Redis feed, not from MySQL.
+        'keyStorage' => ['class' => env('DATA_DRIVER') === 'redis' ? common\components\feed\FeedKeyStorage::class : common\components\keyStorage\KeyStorage::class],
         'maintenance' => [
             'class' => common\components\maintenance\Maintenance::class,
             'enabled' => function ($app) {

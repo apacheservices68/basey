@@ -76,6 +76,10 @@ class PageController extends FrontendController
 
     private function findStaticPage(string $slug): ?Page
     {
+        # 12062026 Static pages live in MySQL only; when the domain is locked to a feed provider an unknown slug is a plain 404.
+        if (\Yii::$app->db instanceof \common\components\feed\LockedConnection) {
+            return null;
+        }
         return Page::find()->where(['slug' => $slug, 'status' => Page::STATUS_PUBLISHED])->one();
     }
 

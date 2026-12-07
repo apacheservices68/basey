@@ -80,6 +80,8 @@ class CacheController extends Controller
     public function actionFlushCache($id)
     {
         if ($this->getCache($id)->flush()) {
+            # 12072026 The domain map lives in `fileCache`; put it back right away instead of waiting for the next change.
+            \common\components\app\AppRegistry::rebuild();
             Yii::$app->session->setFlash('alert', [
                 'body' => \Yii::t('backend', 'Cache has been successfully flushed'),
                 'options' => ['class' => 'alert-success'],

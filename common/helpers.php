@@ -948,13 +948,13 @@ function generateString($length = 5)
 function loadConfig($bypass = false)
 {
     # 12062026 Delegated to AppRegistry: DB (app table) overrides .env, .env is the fallback.
-    return \common\components\app\AppRegistry::domains((bool)$bypass);
+    return \common\components\app\AppRegistry::domains();
 }
 
 function loadConfigFromEnv()
 {
     # 12062026 Kept for BC; parsing now lives in AppRegistry.
-    return \common\components\app\AppRegistry::domains(true);
+    return \common\components\app\AppRegistry::fromEnv();
 }
 
 function getDefaultImg()
