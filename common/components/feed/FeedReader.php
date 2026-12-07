@@ -61,17 +61,54 @@ final class FeedReader
     }
 
     /**
-     * @return array{total:int,items:list<array>} cards of the term, published before now
+     * @return array{total:int,items:list<array>} cards of the term (or of the whole taxonomy when $termId is 0), published before now
      */
-    public function articles(int $termId, int $limit, int $offset, string $order = self::ORDER_LATEST): array
+    public function articles(int $termId, int $limit, int $offset, string $order = self::ORDER_LATEST, int $taxonomyId = 0): array
     {
         $now = $this->now ?? time();
         $views = $order === self::ORDER_VIEWS;
-        $key = ($views ? 'v' : 'l') . ":t:$termId";
+        $scope = self::scope($termId, $taxonomyId);
+        $key = ($views ? 'v' : 'l') . ":$scope";
         $ids = $views ? $this->store->rangeTop($key, $offset, $limit) : $this->store->rangeNewest($key, $offset, $limit, $now);
+        return ['total' => $this->store->countBefore("l:$scope", $now), 'items' => $this->cards($ids, $now)];
+    }
+
+    /**
+     * Priority list first (priority 1 leads, newest first inside a level), padded with the latest cards, no duplicates.
+     * Mirrors ArticleFeed::highlighted of the PHP frontend.
+     *
+     * @return list<array>
+     */
+    public function highlighted(int $termId, int $limit, int $taxonomyId = 0): array
+    {
+        $now = $this->now ?? time();
+        $scope = self::scope($termId, $taxonomyId);
+        $items = $this->cards($this->store->rangeNewest("p:$scope", 0, 60, $now), $now);
+        usort($items, static fn (array $a, array $b): int => (int)($a['_priority'] ?? 0) <=> (int)($b['_priority'] ?? 0));
+        $items = array_slice($items, 0, $limit);
+        if (count($items) < $limit) {
+            $seen = array_map(static fn (array $c): int => (int)$c['id'], $items);
+            $fill = $this->cards($this->store->rangeNewest("l:$scope", 0, $limit + count($seen), $now), $now);
+            $fill = array_filter($fill, static fn (array $c): bool => !in_array((int)$c['id'], $seen, true));
+            $items = array_merge($items, array_slice(array_values($fill), 0, $limit - count($items)));
+        }
+        return $items;
+    }
+
+    # 12072026 A term id wins; term 0 means "every article of the taxonomy" (the `x` lists).
+    private static function scope(int $termId, int $taxonomyId): string
+    {
+        return $termId > 0 ? "t:$termId" : "x:$taxonomyId";
+    }
+
+    /**
+     * @param string[] $ids
+     * @return list<array>
+     */
+    private function cards(array $ids, int $now): array
+    {
         $cards = $ids ? $this->store->mgetJson(array_map(static fn (string $id): string => "card:$id", $ids)) : [];
-        $items = array_values(array_filter($cards, static fn (?array $c): bool => $c !== null && (int)$c['published_at'] < $now));
-        return ['total' => $this->store->countBefore("l:t:$termId", $now), 'items' => $items];
+        return array_values(array_filter($cards, static fn (?array $c): bool => $c !== null && (int)$c['published_at'] < $now));
     }
 
     public function article(string $slug): ?array

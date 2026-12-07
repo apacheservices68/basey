@@ -40,18 +40,21 @@ Trang của page builder: bản ghi trang và các block theo vùng, `params` đ
 Một term (`id`, `name`, `slug`, `description`, `parent`, `taxonomy_id`...). Slug chỉ unique trong một taxonomy.
 
 ### `GET /v2/articles?term=<id>&limit=10&offset=0&order=latest|views`
-Thẻ bài của một term (`limit` tối đa 50; bài hẹn giờ tương lai bị ẩn):
+Thẻ bài của một term, hoặc của cả taxonomy khi gọi `?taxonomy=<id>` (không có `term`). Phải có một trong hai, thiếu trả 400. `limit` tối đa 50; bài hẹn giờ tương lai bị ẩn:
 ```json
 {"term": 119, "limit": 10, "offset": 0, "total": 30,
  "items": [{"id": 673, "slug": "...", "title": "...", "excerpt": "...", "thumbnail": "http://.../family/img-10.jpg",
             "published_at": 1795863605, "views": 12, "author_name": "", "primary_term": 119, "priority": 0}]}
 ```
 
+### `GET /v2/articles/highlighted?term=<id>|taxonomy=<id>&limit=5`
+Danh sách tin nổi bật: bài có `article_term.priority` nhỏ nhất đứng đầu (1 = to nhất), cùng nấc thì mới nhất trước, thiếu thì bù bằng bài mới nhất, không trùng. Cùng dạng `items` như trên. Tương đương `ArticleFeed::highlighted` của frontend PHP.
+
 ### `GET /v2/article/<slug>`
 Một bài đã xuất bản: các trường của thẻ cộng `content` (HTML, URL ảnh/file từ Resource đã đầy đủ domain), `description`, `keyword`, `terms` (mỗi term có `data` 1 = term gốc và `priority`), `type`, `lang`.
 
 ## Chưa có (làm khi frontend cần)
-Tìm kiếm, tag, sitemap, danh sách bài theo priority của term (`tp<nấc>:t:<term>` đã có trong Redis, chưa mở endpoint), xem trước bản nháp.
+Tìm kiếm, tag, sitemap, danh sách theo từng nấc priority (`tp<nấc>:t:<term>` đã có trong Redis, chưa mở endpoint), xem trước bản nháp.
 
 ## Hiệu năng đo thực tế (dev, php-fpm, opcache bật, JIT tắt, nginx, 1 máy)
 | Endpoint | 1 kết nối | 10 kết nối song song |

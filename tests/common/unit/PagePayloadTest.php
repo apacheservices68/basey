@@ -89,4 +89,22 @@ class PagePayloadTest extends Unit
         $this->assertNull($reader->article('c'), 'future article is hidden');
         $this->assertNull($reader->article('zzz'));
     }
+
+    # 12072026 Term 0 + taxonomy reads the `x` lists; highlighted puts priority 1 first and pads with the latest.
+    public function testTaxonomyListAndHighlighted(): void
+    {
+        $now = 2000000000;
+        $this->put(
+            $this->store->set('card:1', ['id' => 1, 'slug' => 'a', 'title' => 'A', 'published_at' => $now - 30, '_priority' => 2]),
+            $this->store->set('card:2', ['id' => 2, 'slug' => 'b', 'title' => 'B', 'published_at' => $now - 20, '_priority' => 1]),
+            $this->store->set('card:3', ['id' => 3, 'slug' => 'c', 'title' => 'C', 'published_at' => $now - 10, '_priority' => 0]),
+            ['ZADD', [$this->store->key('l:x:9'), (string)($now - 30), '1', (string)($now - 20), '2', (string)($now - 10), '3']],
+            ['ZADD', [$this->store->key('p:x:9'), (string)($now - 30), '1', (string)($now - 20), '2']],
+        );
+        $reader = new FeedReader($this->store, $now);
+
+        $this->assertSame([3, 2, 1], array_map('intval', array_column($reader->articles(0, 10, 0, FeedReader::ORDER_LATEST, 9)['items'], 'id')));
+        $this->assertSame([2, 1, 3], array_map('intval', array_column($reader->highlighted(0, 3, 9), 'id')), 'priority 1, 2, then padded');
+        $this->assertSame([2], array_map('intval', array_column($reader->highlighted(0, 1, 9), 'id')));
+    }
 }
