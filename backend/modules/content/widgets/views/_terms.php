@@ -1,6 +1,7 @@
 <?php
 
 use common\components\article\TermPriorityLevels;
+use common\models\Taxonomy;
 use kartik\select2\Select2;
 use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
@@ -18,8 +19,10 @@ use yii\helpers\Json;
  */
 
 $levels = TermPriorityLevels::app();
+$taxonomies = Taxonomy::find()->select('name')->indexBy('id')->column();
 $state = $model->termFormState();
-$names = ArrayHelper::map($terms, 'id', 'name');
+# 12072026 Terms of every taxonomy, grouped by taxonomy name, so an article keeps showing the terms it already has.
+$names = ArrayHelper::map($terms, 'id', 'name', static fn (array $t): string => $taxonomies[$t['taxonomy_id']] ?? (string)$t['taxonomy_id']);
 $termsName = Html::getInputName($model, 'terms');
 $primaryName = Html::getInputName($model, 'term');
 $priorityName = Html::getInputName($model, 'termPriority');

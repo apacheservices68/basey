@@ -57,7 +57,7 @@ class ArticleCreateWidget extends \yii\base\Widget
         }
         echo $this->render('create', [
             'model'      => $article,
-            'terms'      => Term::find()->where(['taxonomy_id' => 1])->asArray()->all(),
+            'terms'      => Term::find()->orderBy(['taxonomy_id' => SORT_ASC, 'name' => SORT_ASC])->asArray()->all(),
             'categories' => ArticleCategory::find()->active()->all(),
         ]);
     }
