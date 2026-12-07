@@ -1,0 +1,332 @@
+# 12072026 OpenAPI 3.0 description of the v2 content API (api/modules/v2). Keep it in step with docs/api-v2.md.
+openapi: 3.0.3
+info:
+  title: Content API v2
+  version: 2.0.0
+  description: |
+    Public, read-only content API for frontends. Data comes from the Redis read model (written only by the feed worker).
+    Only GET, HEAD and OPTIONS are accepted (other methods answer 405). There is no CORS: browsers must not call it,
+    only the Next.js server does (see CLAUDE.md, "Frontend / API rule").
+
+    Every 200 answer has an `ETag` and `Cache-Control: public, max-age=5, stale-while-revalidate=60`; send `If-None-Match`
+    to get 304. nginx caches `/v2/` for 5 seconds (header `X-Cache-Status`).
+    A site is chosen with `host` (public domain, table `app`) or `app` (app slug, handy in development).
+  contact:
+    name: Banh Vinh
+servers:
+  - url: http://api.yii2-starter-kit.localhost
+    description: Local (from the host)
+  - url: http://api.yii2-starter-kit.internal
+    description: Inside the docker compose network (what Next.js uses)
+tags:
+  - name: Page
+  - name: Menu
+  - name: Term
+  - name: Article
+paths:
+  /v2/page:
+    get:
+      tags: [Page]
+      operationId: getPage
+      summary: A page of the page builder with its blocks grouped by region
+      description: Block `params` are decoded to JSON (no PHP serialize). A frontend picks a React component by `page.layout` and `block.type`.
+      parameters:
+        - $ref: '#/components/parameters/Host'
+        - $ref: '#/components/parameters/App'
+        - name: slug
+          in: query
+          schema: { type: string, default: home }
+          description: Page slug without the app prefix (`home`, `giao-duc`, `detail`, `404-page`).
+      responses:
+        '200':
+          description: The page
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagePayload' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v2/menu/{key}:
+    get:
+      tags: [Menu]
+      operationId: getMenu
+      summary: Items of a menu
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[\w.\-]+$' }
+          example: frontend.vi.afamily
+      responses:
+        '200':
+          description: The menu
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [key, items]
+                properties:
+                  key: { type: string }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/MenuItem' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v2/term:
+    get:
+      tags: [Term]
+      operationId: getTerm
+      summary: One term, by id or by taxonomy and slug
+      description: A slug is unique only inside a taxonomy, so the slug form needs `taxonomy`.
+      parameters:
+        - name: id
+          in: query
+          schema: { type: integer, format: int64 }
+          description: Term id. When given, `taxonomy` and `slug` are ignored.
+        - name: taxonomy
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: slug
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: The term
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Term' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v2/articles:
+    get:
+      tags: [Article]
+      operationId: listArticles
+      summary: Article cards of a term, or of a whole taxonomy
+      description: Give `term`, or `taxonomy` alone for every article of that taxonomy. Articles scheduled in the future are hidden.
+      parameters:
+        - $ref: '#/components/parameters/TermOrTaxonomyTerm'
+        - $ref: '#/components/parameters/TermOrTaxonomyTaxonomy'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: order
+          in: query
+          schema: { type: string, enum: [latest, views], default: latest }
+      responses:
+        '200':
+          description: A page of cards
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [term, taxonomy, limit, offset, total, items]
+                properties:
+                  term: { type: integer, format: int64 }
+                  taxonomy: { type: integer, format: int64 }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  total: { type: integer, description: Published articles in the list (for pagination). }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ArticleCard' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /v2/articles/highlighted:
+    get:
+      tags: [Article]
+      operationId: highlightedArticles
+      summary: Big-story list ordered by article_term.priority
+      description: Priority 1 first, newest first inside a level, padded with the latest articles, no duplicates.
+      parameters:
+        - $ref: '#/components/parameters/TermOrTaxonomyTerm'
+        - $ref: '#/components/parameters/TermOrTaxonomyTaxonomy'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 5 }
+      responses:
+        '200':
+          description: Highlighted cards
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [term, taxonomy, limit, items]
+                properties:
+                  term: { type: integer, format: int64 }
+                  taxonomy: { type: integer, format: int64 }
+                  limit: { type: integer }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ArticleCard' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /v2/article/{slug}:
+    get:
+      tags: [Article]
+      operationId: getArticle
+      summary: One published article
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The article with its HTML
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '304': { $ref: '#/components/responses/NotModified' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  headers:
+    ETag:
+      description: Hash of the body; send it back as If-None-Match.
+      schema: { type: string }
+  parameters:
+    Host:
+      name: host
+      in: query
+      schema: { type: string }
+      description: Public domain of the site (table `app`). Use this or `app`.
+      example: afamily2.yii2-starter-kit.localhost
+    App:
+      name: app
+      in: query
+      schema: { type: string }
+      description: App slug. Wins over `host`.
+      example: afamily
+    TermOrTaxonomyTerm:
+      name: term
+      in: query
+      schema: { type: integer, format: int64 }
+      description: Term id. Either `term` or `taxonomy` is required.
+    TermOrTaxonomyTaxonomy:
+      name: taxonomy
+      in: query
+      schema: { type: integer, format: int64 }
+      description: Taxonomy id, used when `term` is empty.
+  responses:
+    NotModified:
+      description: The ETag sent in If-None-Match is still current.
+    NotFound:
+      description: Unknown site, page, menu, term or article.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadRequest:
+      description: Missing `term`/`taxonomy` or an unknown `order`.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      description: Standard Yii error body.
+      properties:
+        name: { type: string, example: Not Found }
+        message: { type: string, example: Page not found. }
+        code: { type: integer }
+        status: { type: integer, example: 404 }
+        type: { type: string }
+    MenuItem:
+      type: object
+      properties:
+        label: { type: string, example: Giáo dục }
+        url: { type: string, example: /giao-duc.htm }
+    Term:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        order: { type: integer }
+        status: { type: integer }
+        parent: { type: integer, format: int64 }
+        taxonomy_id: { type: integer, format: int64 }
+        created_at: { type: integer }
+        updated_at: { type: integer }
+    PageRecord:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        title: { type: string }
+        description: { type: string }
+        keywords: { type: string }
+        layout: { type: string, example: family }
+        display_type: { type: string, example: main }
+        slug: { type: string, example: home }
+        lang: { type: string, nullable: true }
+        allow_index: { type: integer, enum: [0, 1] }
+        allow_follow: { type: integer, enum: [0, 1] }
+        cache_value: { type: integer }
+        updated_at: { type: integer }
+    PageBlock:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        type: { type: string, example: family_list }
+        name: { type: string }
+        params:
+          type: object
+          additionalProperties: true
+          description: Block settings; the keys depend on `type`.
+          example: { term: 119, number: 5, style: section, order: latest, paginate: 0 }
+    PageRegion:
+      type: object
+      properties:
+        region: { type: integer, description: Region number in the layout. }
+        key: { type: string, description: Region name from the layout info.ini. }
+        blocks:
+          type: array
+          items: { $ref: '#/components/schemas/PageBlock' }
+    PagePayload:
+      type: object
+      properties:
+        app: { type: string, example: afamily }
+        page: { $ref: '#/components/schemas/PageRecord' }
+        regions:
+          type: array
+          items: { $ref: '#/components/schemas/PageRegion' }
+    ArticleCard:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        slug: { type: string }
+        title: { type: string }
+        excerpt: { type: string }
+        thumbnail: { type: string, description: Absolute URL, empty when the article has no image. }
+        published_at: { type: integer, description: Unix time. }
+        views: { type: integer }
+        author_name: { type: string }
+        primary_term: { type: integer, format: int64, description: Term with article_term.data = 1. }
+        priority: { type: integer, description: article_term.priority in the listed term, 0 = normal. }
+    Article:
+      allOf:
+        - $ref: '#/components/schemas/ArticleCard'
+        - type: object
+          properties:
+            content: { type: string, description: HTML; resource URLs are already absolute. }
+            description: { type: string, description: SEO meta description. }
+            keyword: { type: string, description: SEO meta keywords. }
+            terms:
+              type: array
+              items:
+                type: object
+                properties:
+                  term_id: { type: integer, format: int64 }
+                  taxonomy_id: { type: integer, format: int64 }
+                  data: { type: integer, enum: [0, 1], description: 1 = primary term. }
+                  priority: { type: integer }
+            type: { type: string }
+            lang: { type: string }
