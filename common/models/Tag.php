@@ -118,10 +118,12 @@ class Tag extends ActiveRecord
      * @param $name
      * @return array|ActiveRecord[]
      */
-    public function findAllByName($name)
+    # 12072026 Static (PHP 8 refuses to call an instance method statically, which made tag autocomplete answer 500); capped for the dropdown.
+    public static function findAllByName($name)
     {
-        return self::find()->where('name LIKE :query')
-            ->addParams([':query'=>"%$name%"])
+        return self::find()->where(['like', 'name', (string)$name])
+            ->orderBy(['frequency' => SORT_DESC, 'name' => SORT_ASC])
+            ->limit(20)
             ->all();
     }
 
