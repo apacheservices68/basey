@@ -8,6 +8,8 @@ API **chỉ đọc**, công khai, trả JSON. Dữ liệu lấy từ Redis read 
 Module: `api/modules/v2`. Lớp đọc: `common/components/feed/FeedReader.php`. Ghép trang: `common/components/pageblock/PagePayload.php`.
 `v1` (REST trên MySQL) giữ nguyên. URL local: `http://api.yii2-starter-kit.localhost` (trong docker: `http://api.yii2-starter-kit.internal`).
 
+> **Quy tắc:** API này không được gọi trực tiếp từ trình duyệt; phải đi qua lớp trung gian (route handler của Next.js). CORS `*` chỉ để dev local. Xem `CLAUDE.md` và `docs/nextjs-frontend.md`.
+
 ## Quy ước chung
 - Chỉ `GET` và `HEAD`; phương thức khác trả 405. CORS cho phép mọi origin (nội dung công khai).
 - Mọi phản hồi 200 có `ETag` và `Cache-Control: public, max-age=5, stale-while-revalidate=60`. Gửi `If-None-Match` để nhận 304.

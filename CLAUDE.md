@@ -25,6 +25,11 @@ Use `--glob '!{vendor,packages,node_modules}'`-style excludes with any search. E
 - Add an index for every column used to look rows up (WHERE/JOIN/ORDER), plus composites such as `(slug,status)`. Name them `idx_<table>_<columns>` (unique: `uq_<table>_<columns>`) and drop them in `down()`. Old migrations are never edited; add a new one (`common\components\db\KeyWidener` widens keys and adds missing indexes idempotently).
 - `term.slug` is unique per taxonomy (blocks/menus use the term id); feed readers look terms up by taxonomy + slug.
 
+## Frontend / API rule (owner, 12072026)
+- The PHP API (`api/`, v1 and v2) is never called directly from a browser. A middle layer sits between them: browser -> Next.js (`web-next/`, route handlers such as `/api/search`, which cache and rate-limit) -> API v2 (internal network only).
+- Interactive features (search, "load more") get a route handler in `web-next/`; client components call that, never `api.*`.
+- Local development keeps `v2` open (CORS `*`, public `api.*.localhost`) on purpose. Before any production use: close CORS (or allow-list), make the API reachable only from the compose/internal network, and add `limit_req` plus nginx cache on `/v2/`.
+
 ## Workflow
 1. **ON HOLD (owner is planning it; do NOT merge or fetch upstream unless asked)** Merge latest upstream **yii2-starter-kit** (https://github.com/yii2-starter-kit/yii2-starter-kit) into this repo and resolve conflicts. Keep local customisations in `lib/`, `common/`, `zyz_*` packages.
 2. Run tests (Codeception) in Docker; backend and frontend must both boot and pass.
