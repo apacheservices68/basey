@@ -76,3 +76,5 @@ tests/_output/
 
 # 12082026 Local copy of the supervisor sample
 /docker/supervisor/supervisord.conf
+
+/storage/thumbs/

@@ -2,6 +2,9 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-08 — On-the-fly image resize
+- Service `resizer` (local image `onthefly:latest`, built from its own repository) behind `/source/.../i/<size>/<file>` on the storage domain, cached in `storage/thumbs`. Sizes: `docs/image-resize.md`.
+
 ## 2026-12-08 — Xếp trang (hand-made article placement)
 - New screen **Page builder → Xếp trang**: pick a layout and page, unlock a block on the scaled live preview, drag articles into its positions, save and publish. User guide: `docs/xep-trang.md`.
 - Table `page_arrangement`, feed kind `arrangement`, Redis keys `arr:{page}:{block}[:{nb}]`; `family_hero` and `family_list` read them. Run `migrate/up` and restart the worker.

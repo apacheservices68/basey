@@ -124,6 +124,14 @@ services:
     volumes: [./:/app]
     profiles: [tools]
     command: "true"
+  
+  resizer:
+    image: onthefly:latest
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    restart: unless-stopped
+    volumes:
+      - ./storage/web:/data/origin:ro
+      - ./storage/thumbs:/data/cache
 
 # volumes:
 #   esdata:
