@@ -69,6 +69,23 @@ Bài có `published_at` trong tương lai vẫn nằm trong list, được lọc
 - Hai làn có thể cùng xử lý một bài, nên `FeedJob` giữ khóa `<DATA_PREFIX>:lock:{kind}:{id}` trong lúc chạy. Bận quá 30 giây thì job được thử lại.
 - `feed-bulk` giữ `numprocs=1`: `flush` phải xong trước khi các job rebuild chạy.
 
+### 2.2 Xóa cache của web-next
+
+Ghi Redis xong, worker gửi `POST /api/revalidate` cho Next với các tag đã cũ (`common/components/feed/CacheTags.php`,
+phải trùng tag trong `web-next/src/lib/api.ts`):
+
+| kind | tag |
+|---|---|
+| `article` | `article:{slug}`, `articles:{"term":id}`, `articles:{"taxonomy":id}` (cả chỗ cũ và mới) |
+| `term` | `term:{id}`, `termslug:{taxonomy}:{slug}` |
+| `page`, `block` | `page:{app hoặc host}:{slug}` của page đó, hoặc các page chứa block |
+| `menu` | `menu:{key}` |
+
+- Bật bằng `NEXT_REVALIDATE_URL` và `NEXT_REVALIDATE_SECRET` trong `.env`, rồi `docker compose up -d worker`
+  (và dựng lại `web-next` để nó nhận cùng secret). Để trống là tắt.
+- Chỉ là cố gắng tốt nhất: gọi lỗi thì ghi log, ngừng gọi 30 giây, job vẫn thành công.
+- nginx cache `/v2/` 5 giây, nên Next có thể lấy phải bản cũ nếu URL đó vừa được gọi trong 5 giây trước.
+
 ## 3. Cách đọc
 
 - `RedisCacheLayer` (`common/components/data/RedisCacheLayer.php`) kế thừa `DbLayer`, chỉ ghi đè các hàm

@@ -51,13 +51,16 @@ final class FeedIndexer
     /**
      * @param FeedSink[] $sinks extra backends (S3, Elasticsearch) written after Redis, from FEED_SINKS
      */
-    public function __construct(private readonly FeedStore $store, private readonly array $sinks = [])
-    {
+    public function __construct(
+        private readonly FeedStore $store,
+        private readonly array $sinks = [],
+        private readonly ?NextRevalidator $next = null,
+    ) {
     }
 
     public static function app(): self
     {
-        return new self(FeedStore::app(), FeedSinks::fromEnv());
+        return new self(FeedStore::app(), FeedSinks::fromEnv(), NextRevalidator::fromEnv());
     }
 
     public function sync(string $kind, string|int $id): void
@@ -139,6 +142,7 @@ final class FeedIndexer
         foreach ($this->sinks as $sink) {
             $row !== null ? $sink->putArticle($id, $row, $card) : $sink->removeArticle($id);
         }
+        $this->next?->revalidate(CacheTags::article($old, $row));
     }
 
     # 12082026 Marker key = the block is hand-arranged; one sorted set per position, score = display order.
@@ -206,6 +210,7 @@ final class FeedIndexer
         foreach ($this->sinks as $sink) {
             $live ? $sink->putTerm($id, $plain) : $sink->removeTerm($id);
         }
+        $this->next?->revalidate(CacheTags::term($id, $old, $live ? $plain : null));
     }
 
     /**
@@ -248,6 +253,7 @@ final class FeedIndexer
         }
         $s->atomic($commands);
         $this->mirrorNotFound();
+        $this->revalidatePages(array_filter([$old['slug'] ?? null, $page?->slug]));
     }
 
     # 12062026 Widget menus (site navigation) are stored by key so a feed-only page never queries MySQL for them.
@@ -255,6 +261,7 @@ final class FeedIndexer
     {
         $menu = WidgetMenu::findOne(['key' => $key, 'status' => WidgetMenu::STATUS_ACTIVE]);
         $this->store->atomic([$menu ? $this->store->set(FeedKey::menu($key), ['items' => json_decode((string)$menu->items, true) ?: []]) : $this->store->del(FeedKey::menu($key))]);
+        $this->next?->revalidate(["menu:$key"]);
     }
 
     public function syncBlock(int $id): void
@@ -262,6 +269,13 @@ final class FeedIndexer
         $block = Block::findOne($id);
         $this->store->atomic([$block ? $this->store->set(FeedKey::block($id), $block->toArray()) : $this->store->del(FeedKey::block($id))]);
         $this->mirrorNotFound();
+        $pageIds = DynamicPageBlock::find()->select('page_id')->where(['block_id' => $id]);
+        $this->revalidatePages(DynamicPage::find()->select('slug')->where(['id' => $pageIds])->column());
+    }
+
+    private function revalidatePages(array $slugs): void
+    {
+        $this->next?->revalidate(CacheTags::pages(array_values($slugs), AppRegistry::domains()));
     }
 
     # 12072026 Every active page named "{app}-404-page" is written out as `404-{app}.html` (its first HTML block), so the
