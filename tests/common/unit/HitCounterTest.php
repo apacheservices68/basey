@@ -61,6 +61,14 @@ class HitCounterTest extends Unit
         }
     }
 
+    # 12082026 Signatures containing '-' must parse too; 200 ids always produce several of them.
+    public function testEveryIssuedTokenParses(): void
+    {
+        for ($id = 1; $id <= 200; $id++) {
+            $this->assertSame($id, $this->token()->parse($this->token()->issue($id, 1000), 1000));
+        }
+    }
+
     public function testGuardAcceptsBrowserImageRequestOnly(): void
     {
         $guard = new HitGuard(['yii2-starter-kit.localhost']);

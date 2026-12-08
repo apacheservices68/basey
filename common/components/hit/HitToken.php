@@ -41,7 +41,8 @@ final class HitToken
      */
     public function parse(string $uid, ?int $now = null): ?int
     {
-        $parts = explode('-', $uid);
+        # 12082026 Limit 3: the base64url signature may itself contain '-'.
+        $parts = explode('-', $uid, 3);
         if (count($parts) !== 3 || !preg_match('~^[0-9a-z]{1,13}$~', $parts[0]) || !preg_match('~^[0-9a-z]{1,13}$~', $parts[1])) {
             return null;
         }
