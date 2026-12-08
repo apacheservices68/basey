@@ -34,6 +34,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 ## 2. Các loại job (kind)
 
 > Ý nghĩa từng key Redis, cách đọc tên key và ví dụ lệnh: **`docs/redis-flow.md`**.
+> Tổng kết đợt nâng cấp 08/12/2026: **`docs/feed-nang-cap-08122026.md`**.
 
 | kind | id | Redis key được ghi |
 |---|---|---|
@@ -87,8 +88,9 @@ phải trùng tag trong `web-next/src/lib/api.ts`):
 - `RedisCacheLayer` (`common/components/data/RedisCacheLayer.php`) kế thừa `DbLayer`, chỉ ghi đè các hàm
   frontend thật sự dùng: `getPageDetail`, `getBlockDetail`, `getPageBlocks`, `getApps`, `getTermDetail`,
   `getKeyStorageItem`. Các hàm cũ còn lại vẫn đọc MySQL như trước.
-- `ArticleFeed` (afamily) chọn nguồn theo `DATA_DRIVER`: `RedisArticleSource` hoặc `DbArticleSource`
-  (cả hai trong `template/desktop/family/services/`, chung interface `ArticleSource`).
+- `ArticleFeed` (afamily) chọn nguồn theo `layout.family.data_provider` (mục 9): `RedisArticleSource`, `DbArticleSource`...
+  (trong `template/desktop/family/services/`, chung interface `ArticleSource`).
+- `FeedReader` (`common/components/feed/`) là bản đọc dùng chung cho API v2.
 - **Không có dự phòng:** provider nào được chọn thì chỉ đọc provider đó. Thiếu dữ liệu thì hiển thị rỗng, không đọc MySQL.
 
 ## 4. Vận hành
@@ -139,6 +141,9 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 | `tests/common/unit/FeedRebuildBatchTest.php` | Chuỗi lô đi hết mọi id đúng một lần, queue không phình |
 | `tests/common/unit/FeedRevalidateTest.php` | Tag gửi cho web-next; Next lỗi không làm hỏng job |
 | `tests/common/unit/TermReactivationFeedTest.php` | Tắt rồi bật lại term, đổi taxonomy: danh sách vẫn đúng |
+| `tests/common/unit/TermFamilyFeedTest.php` | Term cha được ghi lại khi con đổi; slug trùng giữa các taxonomy |
+| `tests/common/unit/TrendingFeedTest.php` | Danh sách xem nhiều 7 ngày |
+| `tests/common/unit/TagFeedTest.php` | Danh sách theo tag, tra tag theo slug |
 | `tests/common/unit/StaticMirrorTest.php` | File mirror 404 và `debug.flag`, đọc lại đúng giá trị |
 | `tests/common/unit/FeedRabbitMqRoundTripTest.php` | Vòng đi thật: job qua RabbitMQ → consumer → Redis (bỏ qua nếu không có RabbitMQ) |
 

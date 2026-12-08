@@ -76,6 +76,7 @@ Composer `vendor-dir` is `packages/`.
 - `docs/huong-dan-tao-trang-web.md` create a new site step by step (Vietnamese)
 - `docs/afamily.MD` how the demo site was built
 - `docs/data-workflow.md` MySQL → RabbitMQ → worker → Redis data flow (Vietnamese)
+- `docs/feed-nang-cap-08122026.md` feed upgrade of 12/08/2026 with diagrams (Vietnamese)
 - `CHANGELOG.md` notable changes
 - `docs/database-erd.md` database diagram
 - `docs/testing.md`, `docs/console.md`, `docs/components.md`

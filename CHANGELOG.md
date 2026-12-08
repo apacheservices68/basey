@@ -3,14 +3,17 @@
 Author: Banh Vinh <apacheservices68@gmail.com>
 
 ## 2026-12-08 — Feed: lanes, batched rebuild, tags and weekly lists
-
+Summary with diagrams: `docs/feed-nang-cap-08122026.md`. 
 - Fix: a term turned off and on again (or moved to another taxonomy) kept empty or wrong article lists.
 - Key names live in `FeedKey`. Priority lists are now one per level (`p1:`, `p2:`, `p3:`).
 - Three queues by urgency (`rmb`, `rmbLayout`, `rmbBulk`) with a per-entity lock; the worker runs `feed`, `feed-layout`, `feed-bulk`.
 - `feed/rebuild` runs in self-chaining batches; `--kinds=<kind> --ids=<list>` rebuilds single entities in the urgent lane.
 - Optional cache revalidation of `web-next` (`NEXT_REVALIDATE_URL`, `NEXT_REVALIDATE_SECRET`).
+- Fix: parent and child terms are rewritten when a term changes; a slug shared by two taxonomies resolves predictably.
+- "Most viewed" ranks by the last 7 days, then all-time (`v7:` lists, rebuilt by `hit-flush`).
+- Article lists by tag: `GET /v2/articles?tag=<slug>`.
 
-**Upgrade:** `docker compose restart worker` (or update your own `SUPERVISOR_CONF` copy with the two new programs), then `feed/rebuild --kinds=article` once to move the old `p:` keys.
+**Upgrade:** `docker compose restart worker` (or update your own `SUPERVISOR_CONF` copy with the two new programs), then `feed/rebuild` once (moves the old `p:` keys, builds tags and weekly lists).
 
 ## 2026-12-08 — On-the-fly image resize
 - Service `resizer` (local image `onthefly:latest`, built from its own repository) behind `/source/.../i/<size>/<file>` on the storage domain, cached in `storage/thumbs`. Sizes: `docs/image-resize.md`.

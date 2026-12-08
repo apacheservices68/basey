@@ -2,7 +2,7 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
-Ngày: 07/12/2026
+Ngày: 07/12/2026, cập nhật 08/12/2026
 
 API **chỉ đọc**, công khai, trả JSON. Dữ liệu lấy từ Redis read model (chỉ worker mới ghi, xem `docs/data-workflow.md`), không đọc MySQL.
 Module: `api/modules/v2`. Lớp đọc: `common/components/feed/FeedReader.php`. Ghép trang: `common/components/pageblock/PagePayload.php`.
@@ -49,6 +49,14 @@ Thẻ bài của một term, hoặc của cả taxonomy khi gọi `?taxonomy=<id
             "published_at": 1795863605, "views": 12, "author_name": "", "primary_term": 119, "priority": 0}]}
 ```
 
+`order=views`: bài xem nhiều trong 7 ngày đứng trước, rồi đến bài nhiều lượt xem nhất từ trước tới nay.
+
+### `GET /v2/articles?tag=<slug>&limit=10&offset=0`
+Thẻ bài của một tag, mới nhất trước. Tag không tồn tại trả 404.
+```json
+{"tag": {"id": 102, "name": "du lịch", "slug": "du-lich"}, "limit": 10, "offset": 0, "total": 1, "items": [{"id": 886, "slug": "...", "title": "..."}]}
+```
+
 ### `GET /v2/articles/highlighted?term=<id>|taxonomy=<id>&limit=5`
 Danh sách tin nổi bật: bài có `article_meta.priority` nhỏ nhất đứng đầu (1 = to nhất), cùng nấc thì mới nhất trước, thiếu thì bù bằng bài mới nhất, không trùng. Cùng dạng `items` như trên. Tương đương `ArticleFeed::highlighted` của frontend PHP.
 
@@ -56,7 +64,7 @@ Danh sách tin nổi bật: bài có `article_meta.priority` nhỏ nhất đứn
 Một bài đã xuất bản: các trường của thẻ cộng `content` (HTML, URL ảnh/file từ Resource đã đầy đủ domain), `description`, `keyword`, `terms` (mỗi term có `data` 1 = term gốc và `priority`), `type`, `lang`.
 
 ## Chưa có (làm khi frontend cần)
-Tìm kiếm, tag, sitemap, danh sách theo từng nấc priority (`tp<nấc>:t:<term>` đã có trong Redis, chưa mở endpoint), xem trước bản nháp.
+Tìm kiếm, sitemap, danh sách theo từng nấc priority (`tp<nấc>:t:<term>` đã có trong Redis, chưa mở endpoint), xem trước bản nháp.
 
 ## Hiệu năng đo thực tế (dev, php-fpm, opcache bật, JIT tắt, nginx, 1 máy)
 | Endpoint | 1 kết nối | 10 kết nối song song |

@@ -103,8 +103,11 @@ paths:
     get:
       tags: [Article]
       operationId: listArticles
-      summary: Article cards of a term, or of a whole taxonomy
-      description: Give `term`, or `taxonomy` alone for every article of that taxonomy. Articles scheduled in the future are hidden.
+      summary: Article cards of a term, a whole taxonomy or a tag
+      description: >-
+        Give `term`, or `taxonomy` alone for every article of that taxonomy, or `tag` (slug). Articles scheduled in the
+        future are hidden. With `tag` the response carries `tag` instead of `term` and `taxonomy`, and `order` is ignored.
+        `order=views` lists the last 7 days first, then all-time.
       parameters:
         - $ref: '#/components/parameters/TermOrTaxonomyTerm'
         - $ref: '#/components/parameters/TermOrTaxonomyTaxonomy'
@@ -117,6 +120,9 @@ paths:
         - name: order
           in: query
           schema: { type: string, enum: [latest, views], default: latest }
+        - name: tag
+          in: query
+          schema: { type: string }
       responses:
         '200':
           description: A page of cards
@@ -125,8 +131,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [term, taxonomy, limit, offset, total, items]
+                required: [limit, offset, total, items]
                 properties:
+                  tag: { type: object, description: Only for tag lists (id, name, slug). }
                   term: { type: integer, format: int64 }
                   taxonomy: { type: integer, format: int64 }
                   limit: { type: integer }
@@ -137,6 +144,7 @@ paths:
                     items: { $ref: '#/components/schemas/ArticleCard' }
         '304': { $ref: '#/components/responses/NotModified' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /v2/articles/highlighted:
     get:
       tags: [Article]
