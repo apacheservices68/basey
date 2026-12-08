@@ -14,6 +14,13 @@ Lưu bài / term / page / block / menu / key ở backend
   -> RabbitMQ: feed_queue (bài) | feed_queue_layout (bố cục) | feed_queue_bulk (rebuild, import)
   -> service worker, tiến trình feed | feed-layout | feed-bulk -> FeedJob (khóa theo kind:id)
   -> FeedIndexer: đọc lại từ MySQL, ghi Redis DB 2 trong MULTI/EXEC
+  -> POST /api/revalidate: web-next bỏ cache cũ (khi đã cấu hình NEXT_REVALIDATE_URL)
+```
+
+**Dựng lại** (`feed/rebuild`, làn bulk):
+
+```
+một RebuildBatchJob -> 500 job FeedJob + bước kế -> ... hết loại này sang loại khác
 ```
 
 **Đọc** (không đụng MySQL):

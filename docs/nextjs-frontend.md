@@ -12,7 +12,7 @@ có `package.json` và `node_modules` riêng. Không có file PHP nào bị đ�
 web-next/
 ├── src/app/[[...slug]]/route.ts    bắt mọi đường dẫn: domain -> site, đường dẫn -> slug page, gọi API, render
 ├── src/app/healthz/route.ts        kiểm tra sống
-├── src/app/api/revalidate/route.ts xóa cache theo tag (chưa nối với worker)
+├── src/app/api/revalidate/route.ts xóa cache theo tag (worker gọi sau mỗi job)
 ├── src/lib/                        api.ts (gọi v2, cache theo tag), site.ts, path.ts, config.ts, types.ts
 ├── src/renderers/                  mỗi layout một renderer: rawhtml.ts (đã có), index.ts (đăng ký layout -> renderer)
 └── tests/                          vitest (path, rawhtml, route)
@@ -37,7 +37,7 @@ Biến môi trường: `SITE_MAP` (host=app), `REACT_APPS` (app vẽ bằng Reac
 1. Request vào `dailynails2...` -> nginx -> Next.
 2. Site: nếu có `SITE_APP` thì dùng luôn (pilot: `dailynail`, nội dung của site cũ), nếu không thì gửi `host` cho API để tra app.
 3. `/` là `home`, `/services.htm` là `services` (bỏ hậu tố `.htm`). Đường dẫn không phải slug (vd `favicon.ico`) là 404.
-4. Gọi `GET /v2/page`, cache 30 giây trong Next (`REVALIDATE_SECONDS`), có tag `page:<app>:<slug>`.
+4. Gọi `GET /v2/page`, cache 30 giây trong Next (`REVALIDATE_SECONDS`), có tag `page:<app>:<slug>`. Worker feed xóa tag này khi dữ liệu đổi (xem `docs/data-workflow.md` mục 2.2).
 5. Chọn renderer theo `page.layout`. `rawhtml` nối các block `raw_html` của vùng 0 y như PHP, thay `{{env:PUBLIC_*}}` (chỉ tên bắt đầu bằng `PUBLIC_`).
 6. Không có page thì lấy trang `404-page` của site, trả status 404.
 
@@ -54,4 +54,4 @@ Tính năng tương tác (tìm kiếm, xem thêm) phải qua route handler trong
 CORS của v2 đã đóng và nginx cache `/v2/` 5 giây (07/12/2026). Trước khi lên production: chỉ cho mạng nội bộ truy cập API và thêm `limit_req` cho `/v2/`.
 
 ## Chưa làm
-Worker gọi `/api/revalidate` sau mỗi job, image production (Dockerfile, `output: standalone` đã bật), layout `news`, route handler đếm view (`/api/hit`), tìm kiếm, tag, sitemap.
+Image production (Dockerfile, `output: standalone` đã bật), layout `news`, route handler đếm view (`/api/hit`), tìm kiếm, tag, sitemap.

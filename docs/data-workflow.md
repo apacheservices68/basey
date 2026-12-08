@@ -9,32 +9,26 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 ## 1. Sơ đồ
 
 ```
- Backend / API / Console            lưu / sửa / xóa Article, Term, DynamicPage, DynamicPageBlock,
-        │                           Block, App, KeyStorageItem
+ Backend / API (biên tập viên)               Console: import, seeder, hit-flush, feed/rebuild
+        │ lưu / sửa / xóa Article, Term, Page, Block, Menu, App, KeyStorageItem
         ▼
- FeedSyncBehavior (afterInsert/afterUpdate/afterDelete)      common/behaviors/FeedSyncBehavior.php
-        │
+ FeedSyncBehavior ─► FeedPublisher::push(kind, id)          chờ COMMIT, gộp trùng (kind,id)
+        │ FeedLane chọn queue
+        ├── rmb        bài                        ─► tiến trình feed
+        ├── rmbLayout  page, block, term, menu…   ─► tiến trình feed-layout
+        └── rmbBulk    mọi job từ console         ─► tiến trình feed-bulk
+                       feed/rebuild ─► RebuildBatchJob ─► 500 job + bước kế ─► …
         ▼
- FeedPublisher::push(kind, id)                                common/components/feed/FeedPublisher.php
-        │  - trong transaction thì chờ COMMIT mới gửi (rollback thì bỏ)
-        │  - cùng (kind,id) trong một lần chỉ gửi 1 job
+ FeedJob  – khóa kind:id (FeedLock)
         ▼
- RabbitMQ  (vhost media_hub, 3 queue theo độ gấp – FeedLane, xem mục 2.1)
-        │
-        ▼
- Worker  = docker compose service `worker` (supervisord: `feed`, `feed-layout`, `feed-bulk`)
-        │
-        ▼
- FeedJob::execute()  – khóa theo kind:id (FeedLock)           common/components/feed/FeedJob.php
-        │
-        ▼
- FeedIndexer::sync(kind, id)  – dựng lại thực thể từ MySQL    common/components/feed/FeedIndexer.php
-        │  ghi vào Redis DB 2 (component `feedRedis`) trong MULTI/EXEC
-        ▼
- Redis feed (prefix DATA_PREFIX:feed:*)
-        │
-        ├─ DataProvider (`dbHelper`) → RedisCacheLayer: page, block, apps, term, key storage
-        └─ ArticleFeed → RedisArticleSource: danh sách và chi tiết bài của site afamily
+ FeedIndexer::sync  – đọc lại từ MySQL, ghi Redis DB 2 trong MULTI/EXEC, tên key từ FeedKey
+        │   term bị tắt / bật lại / đổi taxonomy ─► đẩy thêm job article (làn bulk)
+        ├─► Redis feed (DATA_PREFIX:feed:*)
+        │        ├─ RedisCacheLayer: page, block, apps, term, key storage
+        │        ├─ RedisArticleSource: bài của site afamily
+        │        └─ FeedReader: API v2 (Next đọc qua đây)
+        ├─► sink phụ theo FEED_SINKS (S3, Elasticsearch)
+        └─► web-next POST /api/revalidate: xóa cache theo tag (mục 2.2)
 ```
 
 ## 2. Các loại job (kind)
@@ -43,8 +37,8 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 
 | kind | id | Redis key được ghi |
 |---|---|---|
-| `article` | id bài | `art:{id}` (đủ trường), `card:{id}` (rút gọn cho danh sách), `artslug` (hash slug→id), zset `l:t:{term}` / `l:x:{taxonomy}` (điểm = published_at), `v:t:{term}` / `v:x:{taxonomy}` (điểm = views), set `m:{id}` (các list bài đang thuộc về) |
-| `term` | id term | `term:{id}`, `termslug:{taxonomy}:{slug}`, `termslug:{slug}` (dạng cũ), `termfull:{id}`, `termfullslug:{slug}` (có children và chuỗi parent) |
+| `article` | id bài | `art:{id}` (đủ trường), `card:{id}` (rút gọn cho danh sách), `artslug` (hash slug→id), zset `l:t:{term}` / `l:x:{taxonomy}` (điểm = published_at), `v:t:{term}` / `v:x:{taxonomy}` (điểm = views), `p1..p3:{t|x}:{id}` (nấc nổi bật của bài), `tp{nấc}:t:{term}` (nấc trong term), set `m:{id}` (các list bài đang thuộc về) |
+| `term` | id term | `term:{id}`, `termslug:{taxonomy}:{slug}`, `termslug:{slug}` (dạng cũ), `termfull:{id}`, `termfullslug:{slug}` (có children và chuỗi parent). Term bị tắt, bật lại hoặc đổi taxonomy thì đẩy thêm job `article` cho các bài của nó |
 | `page` | id page | `page:{id}`, `pageslug:{slug}`, `pageblocks:{id}` (vị trí block). Đổi vị trí block cũng dựng lại page. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `block` | id block | `block:{id}`. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `arrangement` | `{page}-{block}` | `arr:{page}:{block}` và `arr:{page}:{block}:{nb}` (xếp trang) |
@@ -138,11 +132,15 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 |---|---|
 | `tests/common/unit/RedisArticleFeedTest.php` | Chạy lại toàn bộ test của `ArticleFeedTest` nhưng đọc từ Redis (cùng một hợp đồng với MySQL) |
 | `tests/common/unit/FeedSyncTest.php` | Lưu/xóa bài sinh đúng 1 job; job chờ commit, bỏ khi rollback; indexer (đổi term, gỡ bài, bài thiếu meta, idempotent); `RedisCacheLayer` đọc apps/term/key storage |
-| `tests/common/unit/FeedControllerTest.php` | `feed/rebuild`, `feed/flush` chỉ xếp job |
+| `tests/common/unit/FeedControllerTest.php` | `feed/rebuild`, `feed/flush` chỉ xếp job; `--ids` vào làn gấp |
+| `tests/common/unit/FeedLaneTest.php` | Job vào đúng làn; khóa theo thực thể |
+| `tests/common/unit/FeedRebuildBatchTest.php` | Chuỗi lô đi hết mọi id đúng một lần, queue không phình |
+| `tests/common/unit/FeedRevalidateTest.php` | Tag gửi cho web-next; Next lỗi không làm hỏng job |
+| `tests/common/unit/TermReactivationFeedTest.php` | Tắt rồi bật lại term, đổi taxonomy: danh sách vẫn đúng |
 | `tests/common/unit/StaticMirrorTest.php` | File mirror 404 và `debug.flag`, đọc lại đúng giá trị |
 | `tests/common/unit/FeedRabbitMqRoundTripTest.php` | Vòng đi thật: job qua RabbitMQ → consumer → Redis (bỏ qua nếu không có RabbitMQ) |
 
-Trong test, `rmb` là `RecordingQueue` (`tests/common/_support/`, ghi job trong bộ nhớ, không cần broker),
+Trong test, `rmb`, `rmbLayout`, `rmbBulk` là `RecordingQueue` (`tests/common/_support/`, ghi job trong bộ nhớ, không cần broker),
 `feedRedis` dùng DB 15 và prefix `zyztest`, `DATA_DRIVER=db`.
 
 ## 7. Những lỗi của workflow cũ đã sửa
