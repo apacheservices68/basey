@@ -19,7 +19,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
         │  - trong transaction thì chờ COMMIT mới gửi (rollback thì bỏ)
         │  - cùng (kind,id) trong một lần chỉ gửi 1 job
         ▼
- RabbitMQ  (component `rmb`, vhost media_hub, queue test_queue)
+ RabbitMQ  (component `rmb`, vhost media_hub, queue feed_queue)
         │
         ▼
  Worker  = docker compose service `worker` (supervisord, program `feed`)  →  php console/yii rmb/listen
