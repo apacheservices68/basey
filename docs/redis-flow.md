@@ -63,7 +63,8 @@ Mọi key feed có dạng `zyz:feed:<tên>`. `zyz` là `DATA_PREFIX`. Các bản
 | Phần | Giá trị | Nghĩa |
 |---|---|---|
 | kiểu | `l` | latest: mới nhất |
-| | `v` | views: xem nhiều |
+| | `v` | views: xem nhiều (tổng từ trước tới nay) |
+| | `v7` | xem nhiều trong 7 ngày gần nhất |
 | | `p1`, `p2`, `p3` | priority: bài được đánh dấu nổi bật ở nấc 1, 2, 3 (chung cho cả bài) |
 | | `tp1`, `tp2`... | term priority: bài ở nấc 1, 2... **trong riêng một term** |
 | phạm vi | `t` | term (chuyên mục) |
@@ -80,11 +81,14 @@ Danh sách **chỉ chứa id bài**. Nội dung hiển thị lấy tiếp từ `
 |---|---|---|
 | `l:t:{term}`, `l:x:{taxonomy}` | Mọi bài đã xuất bản | `published_at` |
 | `v:t:{term}`, `v:x:{taxonomy}` | Mọi bài đã xuất bản | `views` |
+| `v7:t:{term}`, `v7:x:{taxonomy}` | 100 bài nhiều lượt nhất trong 7 ngày | số lượt trong 7 ngày |
 | `p{nấc}:t:{term}`, `p{nấc}:x:{taxonomy}` | Bài có `article_meta.priority = nấc` (1 đến 3) | `published_at` |
 | `tp{nấc}:t:{term}` | Bài có `article_term.priority = nấc` trong term đó | `published_at` |
 
 Lưu ý:
 
+- "Xem nhiều" đọc `v7` trước, hết thì lấy tiếp từ `v` (`FeedStore::mostViewedIds`). Provider `db`, `s3`, `elasticsearch` không đổi.
+- `v7` do job `trending` dựng lại toàn bộ từ `hit:d:{Ymd}` (DB 3), sau mỗi lần `hit-flush` (30 phút). Chạy tay: `feed/rebuild --kinds=trending`.
 - Mỗi nấc một danh sách. Code đọc lấy `p1` trước, thiếu mới lấy tiếp `p2`, `p3` (`FeedStore::prioritizedIds`). Bài nấc 1 dù cũ vẫn đứng đầu.
 - Dữ liệu dựng trước 08/12/2026 còn key `p:` cũ: chạy `feed/rebuild --kinds=article` một lần.
 - Hai loại priority khác nhau: `p{nấc}` dùng priority của **bài** (`article_meta`), `tp` dùng priority của **bài trong một term** (`article_term`). Một bài có thể nằm trong `tp1:t:117` mà `_priority` vẫn là 0.

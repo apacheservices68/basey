@@ -68,8 +68,7 @@ final class FeedReader
         $now = $this->now ?? time();
         $views = $order === self::ORDER_VIEWS;
         $scope = FeedKey::scope($termId, $taxonomyId);
-        $key = $views ? FeedKey::mostViewed($scope) : FeedKey::latest($scope);
-        $ids = $views ? $this->store->rangeTop($key, $offset, $limit) : $this->store->rangeNewest($key, $offset, $limit, $now);
+        $ids = $views ? $this->store->mostViewedIds($scope, $offset, $limit) : $this->store->rangeNewest(FeedKey::latest($scope), $offset, $limit, $now);
         return ['total' => $this->store->countBefore(FeedKey::latest($scope), $now), 'items' => $this->cards($ids, $now)];
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace console\controllers;
 
+use common\components\feed\FeedIndexer;
+use common\components\feed\FeedPublisher;
 use common\components\hit\AmqpHitSink;
 use common\components\hit\HitFlusher;
 use common\components\hit\HitStore;
@@ -64,6 +66,8 @@ class HitController extends Controller
     {
         $result = (new HitFlusher($this->store()))->flush(HitFlusher::recentDates((int)$this->days));
         $this->stdout("Flushed {$result['hits']} hits into {$result['articles']} articles.\n");
+        # 12082026 Also without new hits: the 7-day window moves on every day. Queued after the article jobs above.
+        FeedPublisher::push(FeedIndexer::KIND_TRENDING);
         return ExitCode::OK;
     }
 

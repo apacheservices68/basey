@@ -45,6 +45,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 | `menu` | key menu | `menu:{key}` (items của widget menu, đọc bởi `FeedMenu`) |
 | `apps` | 0 | `apps` (bảng domain → app slug, từ `AppRegistry`) |
 | `key` | tên key | `ks:{key}`. Riêng `frontend.debug` ghi thêm file `storage/feed/debug.flag` (xem mục 10) |
+| `trending` | 0 | `v7:{t|x}:{id}`: xem nhiều 7 ngày, tính từ `hit:d:{Ymd}`. `hit-flush` đẩy job này |
 | `flush` | 0 | xóa mọi key của prefix feed (dùng SCAN, không dùng KEYS) |
 
 Mọi `sync*` đều idempotent (tính lại cả thực thể), nên job chạy lại hay chạy trùng không gây hại.

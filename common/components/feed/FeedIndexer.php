@@ -42,8 +42,12 @@ final class FeedIndexer
     public const NOT_FOUND_SUFFIX = '-404-page';
     private const NOT_FOUND_BLOCK_TYPES = ['family_html', 'raw_html', 'html'];
     public const KIND_FLUSH = 'flush';
+    # 12082026 The weekly most-viewed lists, rebuilt as a whole (id is always 0).
+    public const KIND_TRENDING = 'trending';
 
-    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU, self::KIND_ARRANGEMENT];
+    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU, self::KIND_ARRANGEMENT, self::KIND_TRENDING];
+    # 12082026 Kinds that can never change the domain map.
+    public const MAPLESS_KINDS = [self::KIND_ARTICLE, self::KIND_ARRANGEMENT, self::KIND_TRENDING];
 
     private const PAGE_ACTIVE = 1;
     private const PAGE_BLOCK_ACTIVE = 1;
@@ -75,10 +79,11 @@ final class FeedIndexer
             self::KIND_MENU => $this->syncMenu((string)$id),
             self::KIND_ARRANGEMENT => $this->syncArrangement((string)$id),
             self::KIND_FLUSH => $this->flush(),
+            self::KIND_TRENDING => TrendingLists::app()->rebuild(),
             default => throw new \InvalidArgumentException("Unknown feed kind: $kind"),
         };
         # 12062026 The domain map only changes with terms, pages, blocks, menus, apps and keys; saving an article never does.
-        in_array($kind, [self::KIND_ARTICLE, self::KIND_ARRANGEMENT], true) || AppRegistry::rebuild();
+        in_array($kind, self::MAPLESS_KINDS, true) || AppRegistry::rebuild();
     }
 
     # 12062026 Article: card + full json, slug map, and membership in every term/taxonomy list.

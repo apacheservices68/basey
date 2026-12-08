@@ -18,6 +18,8 @@ final class FeedKey
     public const APPS = 'apps';
     # 12082026 article_meta.priority levels, most important first.
     public const PRIORITY_LEVELS = [1, 2, 3];
+    # 12082026 A weekly list keeps this many articles per scope.
+    public const TRENDING_SIZE = 100;
 
     public static function article(int|string $id): string
     {
@@ -55,6 +57,11 @@ final class FeedKey
     public static function prioritized(int $level, string $scope): string
     {
         return "p$level:$scope";
+    }
+
+    public static function trending(string $scope): string
+    {
+        return "v7:$scope";
     }
 
     public static function termPriority(int $level, int $termId): string

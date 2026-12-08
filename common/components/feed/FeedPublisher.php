@@ -39,7 +39,7 @@ final class FeedPublisher
             $lane->push(new FeedJob(['kind' => $kind, 'id' => $id]));
         }
         # 12062026 Refresh the domain map cache file now, unless the batch is only articles (they never change the map).
-        array_filter($jobs, static fn ($j) => !in_array($j[0], [FeedIndexer::KIND_ARTICLE, FeedIndexer::KIND_ARRANGEMENT], true)) && \common\components\app\AppRegistry::rebuild();
+        array_filter($jobs, static fn ($j) => !in_array($j[0], FeedIndexer::MAPLESS_KINDS, true)) && \common\components\app\AppRegistry::rebuild();
     }
 
     public static function discard(): void

@@ -37,7 +37,7 @@ final class FeedSource
             FeedIndexer::KIND_BLOCK => $this->page(Block::find(), Block::tableName() . '.id', $after, $limit),
             FeedIndexer::KIND_KEY => $this->page(KeyStorageItem::find(), 'key', $after, $limit),
             FeedIndexer::KIND_MENU => $this->page(WidgetMenu::find(), 'key', $after, $limit),
-            FeedIndexer::KIND_APPS => $after === null ? [0] : [],
+            FeedIndexer::KIND_APPS, FeedIndexer::KIND_TRENDING => $after === null ? [0] : [],
             FeedIndexer::KIND_ARRANGEMENT => $this->arrangements($after, $limit),
             default => throw new \InvalidArgumentException("Unknown kind: $kind"),
         };

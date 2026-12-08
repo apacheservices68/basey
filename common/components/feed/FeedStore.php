@@ -121,6 +121,16 @@ final class FeedStore
         return $ids;
     }
 
+    /**
+     * @return string[] this week's most viewed first (v7), then the all-time order, no duplicates
+     */
+    public function mostViewedIds(string $scope, int $offset, int $limit): array
+    {
+        $week = $this->rangeTop(FeedKey::trending($scope), 0, FeedKey::TRENDING_SIZE);
+        $all = $this->rangeTop(FeedKey::mostViewed($scope), 0, $offset + $limit + count($week));
+        return array_slice(array_values(array_unique(array_merge($week, $all))), $offset, $limit);
+    }
+
     public function count(string $name): int
     {
         return (int)$this->redis->executeCommand('ZCARD', [$this->key($name)]);
@@ -160,6 +170,23 @@ final class FeedStore
     {
         $v = $this->redis->executeCommand('HGET', [$this->key($name), $field]);
         return is_string($v) ? $v : null;
+    }
+
+    /**
+     * @return string[] key names matching a pattern, without the `<prefix>:feed:` part (SCAN, never KEYS)
+     */
+    public function names(string $pattern): array
+    {
+        $skip = strlen($this->key(''));
+        $found = [];
+        $cursor = '0';
+        do {
+            [$cursor, $keys] = $this->redis->executeCommand('SCAN', [$cursor, 'MATCH', $this->key($pattern), 'COUNT', 500]);
+            foreach ($keys as $key) {
+                $found[substr($key, $skip)] = true;
+            }
+        } while ((string)$cursor !== '0');
+        return array_keys($found);
     }
 
     /**

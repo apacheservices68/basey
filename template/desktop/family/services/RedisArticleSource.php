@@ -37,11 +37,11 @@ final class RedisArticleSource implements ArticleSource
 
     public function list(int $termId, int $limit, int $offset, string $order): array
     {
-        $key = $this->listKey($termId, $order);
+        $scope = FeedKey::scope($termId, ArticleFeed::TAXONOMY_ID);
         $now = $this->now ?? time();
         $ids = $order === ArticleFeed::ORDER_VIEWS
-            ? $this->store->rangeTop($key, $offset, $limit)
-            : $this->store->rangeNewest($key, $offset, $limit, $now);
+            ? $this->store->mostViewedIds($scope, $offset, $limit)
+            : $this->store->rangeNewest(FeedKey::latest($scope), $offset, $limit, $now);
         if (!$ids) {
             return [];
         }
@@ -97,12 +97,5 @@ final class RedisArticleSource implements ArticleSource
     {
         $row = $this->store->getJson(FeedKey::card($articleId));
         return (int)($row['_primary'] ?? 0);
-    }
-
-
-    private function listKey(int $termId, string $order): string
-    {
-        $scope = FeedKey::scope($termId, ArticleFeed::TAXONOMY_ID);
-        return $order === ArticleFeed::ORDER_VIEWS ? FeedKey::mostViewed($scope) : FeedKey::latest($scope);
     }
 }
