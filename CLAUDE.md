@@ -60,7 +60,7 @@ Note: composer `vendor-dir` is `packages/`; `vendor/` is only an old archive.
 - Frontend URLs all need the `.htm` suffix (UrlManager suffix); sitemap rules are suffix-less.
 - Disabled until restored: frontend `comment` module (package empty), legacy `Object::` calls (commented with date).
 - Backend runs on AdminLTE 4 + yii2-bootstrap5 (12062026): `common/assets/AdminLte.php`, `backend/views/layouts/{base,common}.php`, `backend/widgets/MainSidebarMenu.php`; backend `params.bsVersion=5.x` (kartik). Frontend and templates stay on Bootstrap 4. Legacy `.box`/`.card-deck`/`input-group-append` markup is covered by shims at the end of `backend/web/css/style.less` (rebuild the bundle after editing). The old control sidebar is gone; settings live at `/system/settings/index`.
-- Data flow (12062026): frontend reads Redis (`DATA_DRIVER=redis`, feed DB `REDIS_DB_FEED`). Writes go only through RabbitMQ: model behavior -> `FeedPublisher` -> `FeedJob` -> docker service `worker` (`rmb/listen`) -> `FeedIndexer`. See `docs/data-workflow.md` and `CHANGELOG.md`. Tests use `RecordingQueue` and `DATA_DRIVER=db`.
+- Data flow (12062026): frontend reads Redis (`DATA_DRIVER=redis`, feed DB `REDIS_DB_FEED`). Writes go only through RabbitMQ: model behavior -> `FeedPublisher` -> `FeedJob` -> docker service `worker` (supervisord program `feed` = `rmb/listen`, next to `hit` and `hit-flush`; config `docker/supervisor/`) -> `FeedIndexer`. See `docs/data-workflow.md` and `CHANGELOG.md`. Tests use `RecordingQueue` and `DATA_DRIVER=db`.
 - Upstream yii2-starter-kit merge is ON HOLD.
 
 ## Layout

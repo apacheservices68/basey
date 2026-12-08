@@ -22,7 +22,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
  RabbitMQ  (component `rmb`, vhost media_hub, queue test_queue)
         │
         ▼
- Worker  = docker compose service `worker`  →  php console/yii rmb/listen
+ Worker  = docker compose service `worker` (supervisord, program `feed`)  →  php console/yii rmb/listen
         │
         ▼
  FeedJob::execute()                                           common/components/feed/FeedJob.php
@@ -78,7 +78,14 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 - Seeder afamily (`family/seed`) lưu bài bằng model nên tự sinh job; có thể chạy thêm `feed/rebuild`.
 - Quản lý RabbitMQ: http://localhost:15672 (user/mật khẩu trong `docker-compose.yml`), vhost `media_hub`.
 - Tốc độ tham khảo: khoảng 30 job/giây trên một worker. 614 job (toàn bộ dữ liệu dev) xong trong vài chục giây.
-  Chạy nhiều worker bằng `docker compose up -d --scale worker=3`.
+  Chạy nhiều consumer: tăng `numprocs` của `[program:feed]` trong file cấu hình supervisor rồi `docker compose restart worker`.
+- Service `worker` chạy `supervisord` với 3 tiến trình: `feed` (queue `QUEUE_NAME`), `hit` (queue `HIT_QUEUE`), `hit-flush` (không dùng queue).
+  Xem trạng thái: `docker compose exec worker supervisorctl status`.
+  Khởi động lại một tiến trình (ví dụ sau khi sửa code): `docker compose exec worker supervisorctl restart feed:*`.
+- Cấu hình mẫu: `docker/supervisor/supervisord.conf.dist`, được map vào `/etc/supervisord.conf` trong container. Muốn sửa riêng trên máy:
+  `cp docker/supervisor/supervisord.conf.dist docker/supervisor/supervisord.conf`, thêm `SUPERVISOR_CONF=./docker/supervisor/supervisord.conf`
+  vào `.env`, rồi `docker compose up -d worker`.
+- Tiến trình lỗi liên tục sẽ ở trạng thái `FATAL` trong khi container vẫn `Up`, nên kiểm tra bằng `supervisorctl status`.
 - Đổi `.env` (ví dụ `DATA_DRIVER`) xong phải `docker compose up -d app worker` để container nhận biến mới.
 
 ## 5. Cấu hình `.env`

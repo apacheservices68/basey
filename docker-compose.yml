@@ -14,7 +14,8 @@ services:
     depends_on: [db, redis]
     env_file: [.env]
 
-  # 12062026 Queue consumer: the only process that writes the Redis read model (FeedJob from RabbitMQ).
+  # 12082026 All background processes (feed consumer, hit consumer, hit flush) under supervisord,
+  # see docker/supervisor/supervisord.conf.dist. The feed consumer is the only writer of the Redis read model.
   worker:
     build:
       context: docker/php
@@ -22,40 +23,11 @@ services:
         PHP_VERSION: ${PHP_VERSION:-8.5}
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
     working_dir: /app
-    command: php console/yii rmb/listen --verbose=1
+    command: supervisord -c /etc/supervisord.conf
     restart: unless-stopped
     volumes:
       - ./:/app
-    depends_on: [db, redis, rabbitmq]
-    env_file: [.env]
-
-  # 12072026 Hit counter: consumes the pixel hits from RabbitMQ into Redis (own queue, own process).
-  hit-worker:
-    build:
-      context: docker/php
-      args:
-        PHP_VERSION: ${PHP_VERSION:-8.5}
-    user: "${APP_UID:-1000}:${APP_GID:-1000}"
-    working_dir: /app
-    command: php console/yii hit/listen
-    restart: unless-stopped
-    volumes:
-      - ./:/app
-    depends_on: [redis, rabbitmq]
-    env_file: [.env]
-
-  # 12072026 Every 30 minutes adds the Redis day counters to article.views (production: a real cron on `hit/flush`).
-  hit-flush:
-    build:
-      context: docker/php
-      args:
-        PHP_VERSION: ${PHP_VERSION:-8.5}
-    user: "${APP_UID:-1000}:${APP_GID:-1000}"
-    working_dir: /app
-    command: php console/yii hit/flush-loop 1800
-    restart: unless-stopped
-    volumes:
-      - ./:/app
+      - ${SUPERVISOR_CONF:-./docker/supervisor/supervisord.conf.dist}:/etc/supervisord.conf:ro
     depends_on: [db, redis, rabbitmq]
     env_file: [.env]
 

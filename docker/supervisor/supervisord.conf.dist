@@ -1,0 +1,58 @@
+# 12082026 Background processes of the `worker` service. Each one stays a separate process so none blocks another.
+# 12082026 Sample mounted at /etc/supervisord.conf. For local changes copy it and set SUPERVISOR_CONF in .env.
+# 12082026 The container runs as the host uid, so socket and pid live in /tmp and logs go to docker.
+
+[supervisord]
+nodaemon=true
+logfile=/dev/null
+logfile_maxbytes=0
+pidfile=/tmp/supervisord.pid
+
+[unix_http_server]
+file=/tmp/supervisor.sock
+
+[rpcinterface:supervisor]
+supervisor.rpcinterface_factory=supervisor.rpcinterface:make_main_rpcinterface
+
+[supervisorctl]
+serverurl=unix:///tmp/supervisor.sock
+
+# 12082026 Feed consumer (queue QUEUE_NAME). Raise numprocs to run more consumers.
+[program:feed]
+command=php console/yii rmb/listen --verbose=1
+directory=/app
+process_name=%(program_name)s_%(process_num)02d
+numprocs=1
+autorestart=true
+# 12082026 Keep retrying while RabbitMQ, Redis or MySQL are still booting.
+startsecs=5
+startretries=60
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+
+# 12082026 Hit consumer (queue HIT_QUEUE).
+[program:hit]
+command=php console/yii hit/listen
+directory=/app
+process_name=%(program_name)s_%(process_num)02d
+numprocs=1
+autorestart=true
+startsecs=5
+startretries=60
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+
+# 12082026 Timer without a queue: moves Redis counters into article.views (production uses cron on `hit/flush`).
+[program:hit-flush]
+command=php console/yii hit/flush-loop 1800
+directory=/app
+autorestart=true
+startsecs=5
+startretries=60
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0

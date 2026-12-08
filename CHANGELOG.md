@@ -2,6 +2,9 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-08 — One `worker` service under supervisord
+- Services `hit-worker` and `hit-flush` are gone; `worker` runs `feed`, `hit` and `hit-flush` as supervisord programs (sample `docker/supervisor/supervisord.conf.dist` mounted at `/etc/supervisord.conf`, override with `SUPERVISOR_CONF`). Rebuild with `docker compose up -d --build --remove-orphans`.
+
 ## 2026-12-07 — Resource tool rebuilt (backend/modules/resource)
 
 ### Cleanup (2026-12-07)

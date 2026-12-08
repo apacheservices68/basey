@@ -1,6 +1,6 @@
 # Hit counter (pixel)
 
-Flow: article page -> `<img src="HIT_URL/image.gif?uid=...">` -> `hit/web/index.php` (no Yii) -> RabbitMQ queue `hit_counter` -> `hit/listen` (service `hit-worker`) -> Redis -> `hit/flush` every 30 min (service `hit-flush`) -> `article.views` + feed refresh.
+Flow: article page -> `<img src="HIT_URL/image.gif?uid=...">` -> `hit/web/index.php` (no Yii) -> RabbitMQ queue `hit_counter` -> `hit/listen` (program `hit`, service `worker`) -> Redis -> `hit/flush` every 30 min (program `hit-flush`, same service) -> `article.views` + feed refresh.
 
 - **uid** = `{id36}-{exp36}-{sig}`: article id, expiry (minutes) and a 12-char HMAC-SHA256 (`HIT_SECRET`). No IP/device inside, so cached HTML can carry it. `HitToken::issue()` / `parse()`.
 - **Endpoint** always answers the same 1x1 gif with `Cache-Control: no-store`. It publishes only when the token is valid AND the request looks like a browser loading an image (`HitGuard`: not a bot/curl UA, `Sec-Fetch-Dest: image` or an image `Accept`, Referer under `HIT_ALLOWED_HOSTS`). The visitor is a hash of ip + user agent + language, never the raw IP. nginx `limit_req` (20 r/s per IP) sits in front.

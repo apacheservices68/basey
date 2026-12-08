@@ -5,7 +5,7 @@ FROM php:${PHP_VERSION}-fpm-alpine
 # 12062026 Prebuilt extension installer: handles build deps and cleanup, so the image stays small.
 COPY --from=ghcr.io/mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions zip intl pdo_mysql exif gd bcmath sockets redis amqp opcache \
-    && apk add --no-cache git unzip
+    && apk add --no-cache git unzip supervisor
 
 # 12062026 Composer comes from the official image.
 COPY --from=composer:latest /usr/bin/composer /usr/local/bin/composer

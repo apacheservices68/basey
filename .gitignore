@@ -73,3 +73,6 @@ tests/_output/
 
 # Archived unused theme assets (restore: tar -C asset -xJf asset/archive/asset-unused-themes.tar.xz)
 /asset/archive/
+
+# 12082026 Local copy of the supervisor sample
+/docker/supervisor/supervisord.conf
