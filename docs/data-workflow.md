@@ -39,10 +39,12 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 
 ## 2. Các loại job (kind)
 
+> Ý nghĩa từng key Redis, cách đọc tên key và ví dụ lệnh: **`docs/redis-flow.md`**.
+
 | kind | id | Redis key được ghi |
 |---|---|---|
 | `article` | id bài | `art:{id}` (đủ trường), `card:{id}` (rút gọn cho danh sách), `artslug` (hash slug→id), zset `l:t:{term}` / `l:x:{taxonomy}` (điểm = published_at), `v:t:{term}` / `v:x:{taxonomy}` (điểm = views), set `m:{id}` (các list bài đang thuộc về) |
-| `term` | id term | `term:{id}`, `termslug:{slug}`, `termfull:{id}`, `termfullslug:{slug}` (có children và chuỗi parent) |
+| `term` | id term | `term:{id}`, `termslug:{taxonomy}:{slug}`, `termslug:{slug}` (dạng cũ), `termfull:{id}`, `termfullslug:{slug}` (có children và chuỗi parent) |
 | `page` | id page | `page:{id}`, `pageslug:{slug}`, `pageblocks:{id}` (vị trí block). Đổi vị trí block cũng dựng lại page. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `block` | id block | `block:{id}`. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `menu` | key menu | `menu:{key}` (items của widget menu, đọc bởi `FeedMenu`) |

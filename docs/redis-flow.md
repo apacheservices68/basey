@@ -1,0 +1,169 @@
+# Redis: luồng dữ liệu và ý nghĩa các key
+
+Cập nhật 08/12/2026. Tác giả: Banh Vinh <apacheservices68@gmail.com>
+
+Chi tiết vận hành worker, job và provider xem `docs/data-workflow.md`.
+
+## Luồng dữ liệu
+
+**Ghi** (chỉ worker ghi Redis feed):
+
+```
+Lưu bài / term / page / block / menu / key ở backend
+  -> FeedSyncBehavior -> FeedPublisher::push(kind, id)
+  -> RabbitMQ, queue feed_queue
+  -> service worker, tiến trình feed (rmb/listen) -> FeedJob
+  -> FeedIndexer: đọc lại từ MySQL, ghi Redis DB 2 trong MULTI/EXEC
+```
+
+**Đọc** (không đụng MySQL):
+
+```
+Frontend PHP        -> RedisArticleSource / RedisCacheLayer -> Redis DB 2
+Trình duyệt -> Next -> API v2 -> FeedReader                 -> Redis DB 2
+```
+
+**Lượt xem:**
+
+```
+pixel -> RabbitMQ hit_counter -> tiến trình hit -> Redis DB 3
+  -> hit-flush (30 phút/lần) -> article.views trong MySQL -> job article -> cập nhật Redis DB 2
+```
+
+**Ví dụ khi sửa một bài:** worker ghi lại `card:{id}`, `art:{id}`, `artslug`, thêm id vào các danh sách mới, gỡ khỏi danh sách cũ
+(nhờ `m:{id}`). Bài bị gỡ xuất bản hoặc xóa thì biến mất khỏi mọi danh sách.
+
+## 1. Mỗi database chứa gì
+
+| DB | Biến `.env` | Nội dung | Ai ghi |
+|---|---|---|---|
+| 1 | `REDIS_DB` | Dữ liệu khác của ứng dụng, không thuộc feed | ứng dụng |
+| **2** | `REDIS_DB_FEED` | **Feed**: dữ liệu để hiển thị (bài, term, page, block, menu...) | chỉ worker `feed` (`FeedIndexer`) |
+| 3 | `REDIS_DB_HIT` | Đếm lượt xem | worker `hit`, `hit-flush` |
+
+Mở đúng database bằng `-n`:
+
+```bash
+docker compose exec redis redis-cli -n 2
+```
+
+## 2. Cách đọc tên key (DB 2)
+
+Mọi key feed có dạng `zyz:feed:<tên>`. `zyz` là `DATA_PREFIX`. Các bảng dưới đây **bỏ phần `zyz:feed:`** cho gọn.
+
+**Key danh sách** ghép từ 3 phần `<kiểu>:<phạm vi>:<id>`:
+
+| Phần | Giá trị | Nghĩa |
+|---|---|---|
+| kiểu | `l` | latest: mới nhất |
+| | `v` | views: xem nhiều |
+| | `p` | priority: bài được đánh dấu nổi bật (chung cho cả bài) |
+| | `tp1`, `tp2`... | term priority: bài ở nấc 1, 2... **trong riêng một term** |
+| phạm vi | `t` | term (chuyên mục) |
+| | `x` | taxonomy (cả cây chuyên mục) |
+| id | số | id của term hoặc taxonomy |
+
+Ví dụ: `l:t:117` = bài mới nhất của term 117. `v:x:2` = bài xem nhiều của taxonomy 2. `tp1:t:117` = bài nấc 1 trong term 117.
+
+## 3. Danh sách bài (sorted set)
+
+Danh sách **chỉ chứa id bài**. Nội dung hiển thị lấy tiếp từ `card:{id}`.
+
+| Key | Chứa bài nào | Score (thứ tự) |
+|---|---|---|
+| `l:t:{term}`, `l:x:{taxonomy}` | Mọi bài đã xuất bản | `published_at` |
+| `v:t:{term}`, `v:x:{taxonomy}` | Mọi bài đã xuất bản | `views` |
+| `p:t:{term}`, `p:x:{taxonomy}` | Bài có `article_meta.priority` từ 1 đến 3 | `published_at` |
+| `tp{nấc}:t:{term}` | Bài có `article_term.priority = nấc` trong term đó | `published_at` |
+
+Lưu ý:
+
+- `p:` **không** sắp theo nấc priority. Nó chỉ lọc bài. Code đọc lấy 60 bài mới nhất trong `p:`, rồi xếp theo `_priority` (1 đứng đầu).
+- Hai loại priority khác nhau: `p:` dùng priority của **bài** (`article_meta`), `tp` dùng priority của **bài trong một term** (`article_term`). Một bài có thể nằm trong `tp1:t:117` mà `_priority` vẫn là 0.
+- `tp` đã được ghi nhưng chưa có code đọc.
+- Bài hẹn giờ tương lai **đã nằm sẵn** trong danh sách. Người đọc phải lọc `score < giờ hiện tại` (`l`, `p`), hoặc lọc theo `card.published_at` (`v`).
+
+## 4. Bài viết
+
+| Key | Kiểu | Nội dung |
+|---|---|---|
+| `card:{id}` | string (JSON) | Bản rút gọn để vẽ danh sách |
+| `art:{id}` | string (JSON) | Bản đầy đủ: mọi cột của bài, thêm `_terms`, `_primary`, `_priority` |
+| `artslug` | hash | `slug` → id bài. Dùng cho trang chi tiết |
+| `m:{id}` | set | Tên các danh sách bài đang nằm trong. Worker dùng để gỡ bài khỏi danh sách cũ |
+
+Các trường của `card`: `id`, `slug`, `title`, `excerpt`, `thumbnail_base_url`, `thumbnail_path`, `published_at`, `views`, `author_name`, `_primary` (id term gốc), `_priority` (0 đến 3).
+
+## 5. Term, page, block, cấu hình
+
+| Key | Nội dung |
+|---|---|
+| `term:{id}` | Term (các cột của bảng) |
+| `termslug:{taxonomy}:{slug}` | Term, tra theo taxonomy + slug. **Nên dùng key này** |
+| `termslug:{slug}` | Dạng cũ, không phân biệt taxonomy: hai term trùng slug sẽ ghi đè nhau |
+| `termfull:{id}`, `termfullslug:{slug}` | Term kèm `children` và chuỗi `parent`, cho tầng đọc cũ (`RedisCacheLayer`) |
+| `page:{id}`, `pageslug:{slug}` | Page của page builder. `slug` có tiền tố app, ví dụ `afamily-home` |
+| `pageblocks:{id}` | `{"rows":[{"region":0,"block_id":29}, ...]}`: block nào nằm vùng nào, theo thứ tự |
+| `block:{id}` | Một block (loại, tham số) |
+| `menu:{key}` | `{"items":[...]}`, ví dụ `menu:frontend.vi.afamily` |
+| `ks:{key}` | `{"value":...}`: Key-Value Storage ở backend, ví dụ `ks:frontend.debug` |
+| `apps` | `{"map":{...}}`: bản đồ domain → app |
+
+## 6. Đếm lượt xem (DB 3)
+
+Chi tiết ở `docs/hit-counter.md`. Key ở đây không có tiền tố `zyz:feed:`.
+
+| Key | Nội dung |
+|---|---|
+| `hit:seen:{bài}:{khách}` | Đánh dấu đã đếm, hết hạn sau 30 phút |
+| `hit:d:{Ymd}` | hash: id bài → số lượt trong ngày |
+| `hit:f:{Ymd}` | hash: phần đã cộng vào `article.views` |
+
+## 7. Ví dụ: từ key ra dữ liệu
+
+**10 tin mới nhất của taxonomy 2:**
+
+```bash
+# 1. Lấy id (kèm published_at)
+docker compose exec redis redis-cli -n 2 zrevrange zyz:feed:l:x:2 0 9 withscores
+# 2. Lấy nội dung của một id
+docker compose exec redis redis-cli -n 2 get zyz:feed:card:754
+```
+
+**Một bài theo slug:**
+
+```bash
+docker compose exec redis redis-cli -n 2 hget zyz:feed:artslug chuyen-xoay-quanh-goi-cuon-tom-thit   # ra id
+docker compose exec redis redis-cli -n 2 get zyz:feed:art:754
+```
+
+**Bài đang nằm trong những danh sách nào:**
+
+```bash
+docker compose exec redis redis-cli -n 2 smembers zyz:feed:m:754
+# l:t:117  v:t:117  l:x:2  v:x:2  tp1:t:117
+```
+
+**Tìm key:** dùng `--scan`, không dùng `KEYS *`.
+
+```bash
+docker compose exec redis redis-cli -n 2 --scan --pattern 'zyz:feed:l:*'
+```
+
+## 8. Khi dữ liệu sai hoặc thiếu
+
+- Không sửa Redis bằng tay: worker sẽ ghi đè. Sửa ở MySQL (qua backend), hoặc dựng lại bằng `docker compose exec app php console/yii feed/rebuild`.
+- Thiếu key thì trang hiện rỗng, không tự đọc MySQL.
+- Khi một term bị tắt hoặc xóa, worker xóa `l:t`, `v:t` của term đó; `p:t` và `tp` của term vẫn còn cho tới khi các bài được đồng bộ lại.
+
+## 9. Code liên quan
+
+| Việc | File |
+|---|---|
+| Ghi mọi key feed | `common/components/feed/FeedIndexer.php` |
+| Thao tác Redis, tiền tố key | `common/components/feed/FeedStore.php` |
+| Đọc cho API v2 | `common/components/feed/FeedReader.php` |
+| Đọc cho site afamily | `template/desktop/family/services/RedisArticleSource.php` |
+| Đọc page, block, term, apps | `common/components/data/RedisCacheLayer.php` |
+
+Thêm hoặc đổi key thì cập nhật tài liệu này.
