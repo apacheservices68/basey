@@ -40,6 +40,7 @@ docker compose exec app php console/yii family/seed
 Frontend data is read from Redis. Saving a model queues a job on RabbitMQ, the `worker` service
 (supervisord running `rmb/listen`, `hit/listen` and `hit/flush-loop`) rebuilds the Redis entry. After a bulk import run
 `docker compose exec app php console/yii feed/rebuild`. Details: `docs/data-workflow.md`; Redis keys: `docs/redis-flow.md`.
+Hand-picking the articles of a page: `docs/xep-trang.md`.
 
 ## Sites and domains
 

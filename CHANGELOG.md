@@ -2,6 +2,12 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-08 — Xếp trang (hand-made article placement)
+- New screen **Page builder → Xếp trang**: pick a layout and page, unlock a block on the scaled live preview, drag articles into its positions, save and publish. User guide: `docs/xep-trang.md`.
+- Table `page_arrangement`, feed kind `arrangement`, Redis keys `arr:{page}:{block}[:{nb}]`; `family_hero` and `family_list` read them. Run `migrate/up` and restart the worker.
+- Hit counter fix: about one token in six was rejected when its signature contained `-`.
+- S3 and Elasticsearch feed tests are commented out while those services are off.
+
 ## 2026-12-08 — One `worker` service under supervisord
 - Feed queue renamed `test_queue` -> `feed_queue`: set `QUEUE_NAME` in `.env`, then `docker compose up -d --force-recreate app worker` and `docker compose restart nginx`. Delete the old queue afterwards (`docker compose exec rabbitmq rabbitmqctl delete_queue -p media_hub test_queue`): it stays bound to the exchange and keeps receiving a copy of every job.
 - `mailpit` is commented out too; sending mail fails until it is uncommented.
