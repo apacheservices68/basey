@@ -229,6 +229,13 @@ foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() 
                                     'active' => Yii::$app->controller->module->id === 'pb' && Yii::$app->controller->id === 'page',
                                 ],
                                 [
+                                    # 12082026 Hand-pick the articles of a page's blocks.
+                                    'label' => 'Xếp trang',
+                                    'url' => ['/pb/arrangement/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->module->id === 'pb' && Yii::$app->controller->id === 'arrangement',
+                                ],
+                                [
                                     'label' => Yii::t('backend', 'Blocks'),
                                     'url' => ['/pb/block/index'],
                                     'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),

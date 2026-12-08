@@ -1,0 +1,49 @@
+/* 12082026 "Xếp trang" screen. */
+#arrangement .arr-toolbar, #arrangement .arr-footer { display: flex; align-items: center; gap: .75rem; padding: .5rem 0; }
+#arrangement .arr-page { display: flex; align-items: center; gap: .5rem; margin: 0 0 0 auto; }
+#arrangement .arr-page select { min-width: 20rem; }
+#arrangement .arr-board { display: flex; gap: .75rem; height: calc(100vh - 260px); min-height: 480px; }
+#arrangement .arr-articles { display: flex; flex-direction: column; gap: .5rem; width: 300px; flex: 0 0 300px; }
+#arrangement .arr-articles ul { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; }
+#arrangement .arr-stage { flex: 1; overflow: auto; border: 1px solid var(--bs-border-color); background: #fff; }
+#arrangement .arr-footer { justify-content: flex-end; }
+#arrangement .arr-footer [data-role="status"] { margin-right: auto; }
+
+#arrangement .arr-card { display: flex; align-items: center; gap: .5rem; padding: .35rem; margin-bottom: .35rem; border: 1px solid #d6d9de; border-radius: .35rem; background: #fff; color: #212529; cursor: grab; }
+#arrangement .arr-card img { width: 52px; height: 36px; object-fit: cover; flex: 0 0 52px; border-radius: .2rem; background: #e9ecef; }
+#arrangement .arr-text { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: .8rem; line-height: 1.25; }
+#arrangement .arr-text b { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#arrangement .arr-text small { color: #6c757d; }
+#arrangement .arr-used { font-style: normal; font-size: .72rem; color: #198754; white-space: nowrap; }
+#arrangement .arr-remove { border: 0; background: none; color: #dc3545; cursor: pointer; }
+#arrangement .arr-card.is-gone { border-color: #dc3545; background: #fdf0f1; }
+
+/* 12082026 The iframe is only a picture; every interaction happens on the overlay. */
+#arrangement .arr-canvas { position: relative; overflow: hidden; width: 100%; }
+#arrangement .arr-canvas iframe { width: 1280px; border: 0; transform-origin: 0 0; pointer-events: none; display: block; }
+#arrangement .arr-block { position: absolute; border: 2px dashed #6c757d; overflow: auto; }
+#arrangement .arr-block header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .2rem .3rem; position: sticky; top: 0; background: rgba(33, 37, 41, .75); color: #fff; font-size: .75rem; z-index: 1; }
+#arrangement .arr-block.is-open { border: 2px solid #ffc107; background: #fffdf3; }
+#arrangement .arr-slots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem; padding: .4rem; }
+#arrangement .arr-slot { flex: 1 1 180px; border: 1px dashed #adb5bd; border-radius: .35rem; padding: .3rem; }
+#arrangement .arr-slot h6 { font-size: .75rem; margin: 0 0 .3rem; color: #495057; }
+#arrangement .arr-empty { padding: .55rem; margin-bottom: .35rem; text-align: center; border: 1px dashed #ced4da; border-radius: .35rem; color: #868e96; font-size: .75rem; }
+#arrangement .is-over { outline: 2px solid #0d6efd; outline-offset: -2px; }
+
+#arrangement dialog { border: 0; border-radius: .5rem; padding: 1.25rem; min-width: 22rem; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3); }
+#arrangement dialog::backdrop { background: rgba(0, 0, 0, .45); }
+#arrangement .arr-layouts { display: flex; flex-wrap: wrap; gap: .75rem; }
+#arrangement .arr-layouts button { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .75rem; border: 1px solid #ced4da; border-radius: .4rem; background: #fff; }
+#arrangement .arr-layouts button:hover { border-color: #0d6efd; }
+#arrangement .arr-thumb { display: grid; grid-template-columns: 2fr 1fr; gap: 4px; width: 96px; height: 64px; }
+#arrangement .arr-thumb i { background: #ced4da; }
+#arrangement .arr-thumb i:first-child { grid-column: 1 / -1; height: 14px; }
+
+/* 12082026 Compact cards inside the drop zones so every place of a block is visible at once. */
+#arrangement .arr-slot .arr-card { gap: .35rem; padding: .15rem .25rem; margin-bottom: .2rem; }
+#arrangement .arr-slot .arr-card img { width: 34px; height: 24px; flex-basis: 34px; }
+#arrangement .arr-slot .arr-text { font-size: .72rem; }
+#arrangement .arr-slot .arr-text b { -webkit-line-clamp: 1; }
+#arrangement .arr-slot .arr-text small { display: none; }
+#arrangement .arr-slot .arr-empty { padding: .3rem; margin-bottom: .2rem; }
+#arrangement .arr-slots { padding: .25rem; gap: .25rem; }
