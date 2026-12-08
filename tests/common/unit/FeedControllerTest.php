@@ -52,6 +52,26 @@ class FeedControllerTest extends Unit
         $this->assertSame(FeedIndexer::KIND_FLUSH, $jobs[0]->kind);
     }
 
+    public function testRebuildByIdUsesTheUrgentLane(): void
+    {
+        $urgent = Yii::$app->get('rmb');
+        $urgent->clear();
+        $controller = $this->controller('article');
+        $controller->ids = '5, 9';
+        $controller->actionRebuild();
+        $this->assertSame(['article:5', 'article:9'], array_map(static fn ($j) => "{$j->kind}:{$j->id}", $urgent->jobs()));
+        $this->assertSame([], $this->queue->jobs(), 'nothing goes to the bulk lane');
+        $urgent->clear();
+    }
+
+    public function testRebuildByIdNeedsOneKind(): void
+    {
+        $controller = $this->controller();
+        $controller->ids = '5';
+        $this->expectException(\InvalidArgumentException::class);
+        $controller->actionRebuild();
+    }
+
     public function testUnknownKindFails(): void
     {
         $this->expectException(\InvalidArgumentException::class);

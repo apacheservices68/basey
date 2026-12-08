@@ -21,11 +21,14 @@ enum FeedLane: string
     # 12082026 The console app (imports, seeders, hit flush, the worker's own fan-out) sets params['feed.bulk'].
     public static function for(string $kind): self
     {
-        return match (true) {
-            !empty(Yii::$app->params['feed.bulk']), $kind === FeedIndexer::KIND_FLUSH => self::Bulk,
-            $kind === FeedIndexer::KIND_ARTICLE => self::Content,
-            default => self::Layout,
-        };
+        $bulk = !empty(Yii::$app->params['feed.bulk']) || $kind === FeedIndexer::KIND_FLUSH;
+        return $bulk ? self::Bulk : self::urgent($kind);
+    }
+
+    # 12082026 The lane someone is waiting on, also when a console command asks for one entity.
+    public static function urgent(string $kind): self
+    {
+        return $kind === FeedIndexer::KIND_ARTICLE ? self::Content : self::Layout;
     }
 
     public function push(object $job): void

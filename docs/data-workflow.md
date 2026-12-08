@@ -84,6 +84,7 @@ Bài có `published_at` trong tương lai vẫn nằm trong list, được lọc
 docker compose up -d                                   # gồm service `worker` (tự restart)
 docker compose logs -f worker                          # xem job chạy
 docker compose exec app php console/yii feed/rebuild   # xếp job dựng lại TẤT CẢ (hoặc --kinds=article,page)
+docker compose exec app php console/yii feed/rebuild --kinds=article --ids=12,15   # chỉ vài thực thể, vào làn gấp
 docker compose exec app php console/yii feed/flush     # xếp job xóa feed (sau đó chạy rebuild)
 docker compose exec app php console/yii feed/status    # đếm key hiện có trong Redis
 ```

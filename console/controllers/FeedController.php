@@ -24,18 +24,38 @@ class FeedController extends Controller
     /** @var string comma separated kinds to rebuild: article,term,page,block,apps,key,menu,arrangement or all */
     public $kinds = 'all';
 
+    /** @var string comma separated ids (keys for key and menu): rebuild only these, of exactly one kind */
+    public $ids = '';
+
     public function options($actionID): array
     {
-        return array_merge(parent::options($actionID), $actionID === 'rebuild' ? ['kinds'] : []);
+        return array_merge(parent::options($actionID), $actionID === 'rebuild' ? ['kinds', 'ids'] : []);
     }
 
     # 12082026 Queues only the first step; the bulk worker walks the ids batch by batch (RebuildBatchJob).
     public function actionRebuild(): int
     {
         $kinds = $this->wantedKinds();
+        if ((string)$this->ids !== '') {
+            return $this->rebuildOnly($kinds);
+        }
         FeedLane::Bulk->push(new RebuildBatchJob(['kinds' => $kinds]));
         $this->stdout('Rebuild queued: ' . implode(', ', $kinds) . "\n", Console::FG_GREEN);
         $this->stdout("It runs in the bulk lane: php console/yii rmb-bulk/listen\n");
+        return ExitCode::OK;
+    }
+
+    # 12082026 Named entities skip the bulk lane: whoever types this is waiting for the result.
+    private function rebuildOnly(array $kinds): int
+    {
+        if (count($kinds) !== 1) {
+            throw new \InvalidArgumentException('--ids needs exactly one kind, e.g. --kinds=article');
+        }
+        $ids = array_filter(array_map('trim', explode(',', (string)$this->ids)), 'strlen');
+        foreach ($ids as $id) {
+            FeedLane::urgent($kinds[0])->push(new FeedJob(['kind' => $kinds[0], 'id' => $id]));
+        }
+        $this->stdout(sprintf("%d %s job(s) queued\n", count($ids), $kinds[0]), Console::FG_GREEN);
         return ExitCode::OK;
     }
 
