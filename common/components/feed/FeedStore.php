@@ -106,6 +106,11 @@ final class FeedStore
         return array_map('strval', $rows ?: []);
     }
 
+    public function count(string $name): int
+    {
+        return (int)$this->redis->executeCommand('ZCARD', [$this->key($name)]);
+    }
+
     public function countBefore(string $name, int $now): int
     {
         return (int)$this->redis->executeCommand('ZCOUNT', [$this->key($name), '-inf', '(' . $now]);

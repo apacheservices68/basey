@@ -164,7 +164,7 @@ docker compose exec redis redis-cli -n 2 --scan --pattern 'zyz:feed:l:*'
 
 - Không sửa Redis bằng tay: worker sẽ ghi đè. Sửa ở MySQL (qua backend), hoặc dựng lại bằng `docker compose exec app php console/yii feed/rebuild`.
 - Thiếu key thì trang hiện rỗng, không tự đọc MySQL.
-- Khi một term bị tắt hoặc xóa, worker xóa `l:t`, `v:t` của term đó; `p:t` và `tp` của term vẫn còn cho tới khi các bài được đồng bộ lại.
+- Khi một term bị tắt, xóa, bật lại hoặc chuyển taxonomy, job `term` tự đẩy thêm job `article` cho các bài của term đó, nên mọi danh sách (`l`, `v`, `p`, `tp`) được tính lại.
 
 ## 9. Code liên quan
 

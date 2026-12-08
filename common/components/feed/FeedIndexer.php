@@ -180,6 +180,11 @@ final class FeedIndexer
         $s = $this->store;
         $old = $s->getJson("term:$id");
         $term = Term::findOne($id);
+        $live = $term && (int)$term->status === Term::TERM_STATUS_ACTIVE;
+        # 12082026 Queued before the writes below: if they fail, the retry still sees the old keys and queues again.
+        foreach ($this->outdatedArticles($id, $old, $live ? (int)$term->taxonomy_id : null) as $articleId) {
+            FeedPublisher::push(self::KIND_ARTICLE, $articleId);
+        }
         $commands = [];
         if ($old) {
             # 12072026 The scoped key (taxonomy + slug) is exclusive to this term; the legacy slug-only keys are shared by
@@ -189,7 +194,7 @@ final class FeedIndexer
                 (int)($s->getJson($legacy)['id'] ?? 0) === $id && $commands[] = $s->del($legacy);
             }
         }
-        if ($term && (int)$term->status === Term::TERM_STATUS_ACTIVE) {
+        if ($live) {
             $plain = $term->attributes;
             $full = $plain + ['children' => null];
             $children = Term::find()->where(['parent' => $term->id, 'status' => Term::TERM_STATUS_ACTIVE])->asArray()->all();
@@ -206,8 +211,26 @@ final class FeedIndexer
         }
         $s->atomic($commands);
         foreach ($this->sinks as $sink) {
-            $term && (int)$term->status === Term::TERM_STATUS_ACTIVE ? $sink->putTerm($id, $plain) : $sink->removeTerm($id);
+            $live ? $sink->putTerm($id, $plain) : $sink->removeTerm($id);
         }
+    }
+
+    /**
+     * Articles whose list membership no longer matches the term: it was hidden, shown again or moved to another taxonomy.
+     *
+     * @param int|null $taxonomyId taxonomy of the live term, null when it is hidden or deleted
+     * @return array<int,string|int>
+     */
+    private function outdatedArticles(int $termId, ?array $old, ?int $taxonomyId): array
+    {
+        if ($taxonomyId === null) {
+            return $this->store->rangeAll("l:t:$termId");
+        }
+        $query = (new Query())->select('a.id')->from('{{%article}} a')->innerJoin('{{%article_term}} at', 'at.article_id = a.id')
+            ->where(['at.term_id' => $termId, 'a.status' => Article::STATUS_PUBLISHED]);
+        $moved = $old && (int)$old['taxonomy_id'] !== $taxonomyId;
+        # 12082026 A shorter list than MySQL means the term was hidden before; a rename costs one COUNT and queues nothing.
+        return $moved || $this->store->count("l:t:$termId") < (int)$query->count() ? $query->column() : [];
     }
 
     # 12062026 Page: detail by id and slug + its block placement list. Inactive pages disappear from Redis.
