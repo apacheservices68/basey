@@ -16,6 +16,8 @@ final class FeedKey
 {
     public const ARTICLE_SLUGS = 'artslug';
     public const APPS = 'apps';
+    # 12082026 article_meta.priority levels, most important first.
+    public const PRIORITY_LEVELS = [1, 2, 3];
 
     public static function article(int|string $id): string
     {
@@ -49,9 +51,10 @@ final class FeedKey
         return "v:$scope";
     }
 
-    public static function prioritized(string $scope): string
+    # 12082026 One list per level, so a reader never has to cut a mixed list before sorting it.
+    public static function prioritized(int $level, string $scope): string
     {
-        return "p:$scope";
+        return "p$level:$scope";
     }
 
     public static function termPriority(int $level, int $termId): string

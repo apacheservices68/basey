@@ -111,10 +111,10 @@ final class FeedIndexer
                 if ($t['priority'] > 0) {
                     $newKeys[] = [FeedKey::termPriority($t['priority'], $t['term_id']), (int)$article->published_at];
                 }
-                # 12072026 Priority lists hold only articles with priority 1..3 (article_meta.priority).
+                # 12082026 p<level> lists hold the articles of that level (article_meta.priority 1..3).
                 if ($priority > 0) {
-                    $newKeys[] = [FeedKey::prioritized($term), (int)$article->published_at];
-                    $newKeys[] = [FeedKey::prioritized($taxonomy), (int)$article->published_at];
+                    $newKeys[] = [FeedKey::prioritized($priority, $term), (int)$article->published_at];
+                    $newKeys[] = [FeedKey::prioritized($priority, $taxonomy), (int)$article->published_at];
                 }
             }
         } else {

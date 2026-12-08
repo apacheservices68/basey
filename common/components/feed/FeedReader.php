@@ -83,9 +83,7 @@ final class FeedReader
     {
         $now = $this->now ?? time();
         $scope = FeedKey::scope($termId, $taxonomyId);
-        $items = $this->cards($this->store->rangeNewest(FeedKey::prioritized($scope), 0, 60, $now), $now);
-        usort($items, static fn (array $a, array $b): int => (int)($a['_priority'] ?? 0) <=> (int)($b['_priority'] ?? 0));
-        $items = array_slice($items, 0, $limit);
+        $items = $this->cards($this->store->prioritizedIds($scope, $limit, $now), $now);
         if (count($items) < $limit) {
             $seen = array_map(static fn (array $c): int => (int)$c['id'], $items);
             $fill = $this->cards($this->store->rangeNewest(FeedKey::latest($scope), 0, $limit + count($seen), $now), $now);

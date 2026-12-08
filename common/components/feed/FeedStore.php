@@ -106,6 +106,21 @@ final class FeedStore
         return array_map('strval', $rows ?: []);
     }
 
+    /**
+     * @return string[] priority article ids of a scope: level 1 first, newest first inside a level
+     */
+    public function prioritizedIds(string $scope, int $limit, int $now): array
+    {
+        $ids = [];
+        foreach (FeedKey::PRIORITY_LEVELS as $level) {
+            if (count($ids) >= $limit) {
+                break;
+            }
+            $ids = array_merge($ids, $this->rangeNewest(FeedKey::prioritized($level, $scope), 0, $limit - count($ids), $now));
+        }
+        return $ids;
+    }
+
     public function count(string $name): int
     {
         return (int)$this->redis->executeCommand('ZCARD', [$this->key($name)]);

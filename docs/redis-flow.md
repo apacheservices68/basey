@@ -57,7 +57,7 @@ Mọi key feed có dạng `zyz:feed:<tên>`. `zyz` là `DATA_PREFIX`. Các bản
 |---|---|---|
 | kiểu | `l` | latest: mới nhất |
 | | `v` | views: xem nhiều |
-| | `p` | priority: bài được đánh dấu nổi bật (chung cho cả bài) |
+| | `p1`, `p2`, `p3` | priority: bài được đánh dấu nổi bật ở nấc 1, 2, 3 (chung cho cả bài) |
 | | `tp1`, `tp2`... | term priority: bài ở nấc 1, 2... **trong riêng một term** |
 | phạm vi | `t` | term (chuyên mục) |
 | | `x` | taxonomy (cả cây chuyên mục) |
@@ -73,15 +73,16 @@ Danh sách **chỉ chứa id bài**. Nội dung hiển thị lấy tiếp từ `
 |---|---|---|
 | `l:t:{term}`, `l:x:{taxonomy}` | Mọi bài đã xuất bản | `published_at` |
 | `v:t:{term}`, `v:x:{taxonomy}` | Mọi bài đã xuất bản | `views` |
-| `p:t:{term}`, `p:x:{taxonomy}` | Bài có `article_meta.priority` từ 1 đến 3 | `published_at` |
+| `p{nấc}:t:{term}`, `p{nấc}:x:{taxonomy}` | Bài có `article_meta.priority = nấc` (1 đến 3) | `published_at` |
 | `tp{nấc}:t:{term}` | Bài có `article_term.priority = nấc` trong term đó | `published_at` |
 
 Lưu ý:
 
-- `p:` **không** sắp theo nấc priority. Nó chỉ lọc bài. Code đọc lấy 60 bài mới nhất trong `p:`, rồi xếp theo `_priority` (1 đứng đầu).
-- Hai loại priority khác nhau: `p:` dùng priority của **bài** (`article_meta`), `tp` dùng priority của **bài trong một term** (`article_term`). Một bài có thể nằm trong `tp1:t:117` mà `_priority` vẫn là 0.
+- Mỗi nấc một danh sách. Code đọc lấy `p1` trước, thiếu mới lấy tiếp `p2`, `p3` (`FeedStore::prioritizedIds`). Bài nấc 1 dù cũ vẫn đứng đầu.
+- Dữ liệu dựng trước 08/12/2026 còn key `p:` cũ: chạy `feed/rebuild --kinds=article` một lần.
+- Hai loại priority khác nhau: `p{nấc}` dùng priority của **bài** (`article_meta`), `tp` dùng priority của **bài trong một term** (`article_term`). Một bài có thể nằm trong `tp1:t:117` mà `_priority` vẫn là 0.
 - `tp` đã được ghi nhưng chưa có code đọc.
-- Bài hẹn giờ tương lai **đã nằm sẵn** trong danh sách. Người đọc phải lọc `score < giờ hiện tại` (`l`, `p`), hoặc lọc theo `card.published_at` (`v`).
+- Bài hẹn giờ tương lai **đã nằm sẵn** trong danh sách. Người đọc phải lọc `score < giờ hiện tại` (`l`, `p1..p3`), hoặc lọc theo `card.published_at` (`v`).
 
 ## 4. Bài viết
 
@@ -164,7 +165,7 @@ docker compose exec redis redis-cli -n 2 --scan --pattern 'zyz:feed:l:*'
 
 - Không sửa Redis bằng tay: worker sẽ ghi đè. Sửa ở MySQL (qua backend), hoặc dựng lại bằng `docker compose exec app php console/yii feed/rebuild`.
 - Thiếu key thì trang hiện rỗng, không tự đọc MySQL.
-- Khi một term bị tắt, xóa, bật lại hoặc chuyển taxonomy, job `term` tự đẩy thêm job `article` cho các bài của term đó, nên mọi danh sách (`l`, `v`, `p`, `tp`) được tính lại.
+- Khi một term bị tắt, xóa, bật lại hoặc chuyển taxonomy, job `term` tự đẩy thêm job `article` cho các bài của term đó, nên mọi danh sách (`l`, `v`, `p1..p3`, `tp`) được tính lại.
 
 ## 9. Code liên quan
 

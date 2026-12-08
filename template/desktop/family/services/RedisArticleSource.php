@@ -59,11 +59,9 @@ final class RedisArticleSource implements ArticleSource
     public function prioritized(int $termId, int $limit): array
     {
         $now = $this->now ?? time();
-        $ids = $this->store->rangeNewest(FeedKey::prioritized(FeedKey::scope($termId, ArticleFeed::TAXONOMY_ID)), 0, 60, $now);
+        $ids = $this->store->prioritizedIds(FeedKey::scope($termId, ArticleFeed::TAXONOMY_ID), $limit, $now);
         $cards = $ids ? array_filter($this->store->mgetJson(array_map(FeedKey::card(...), $ids))) : [];
-        # 12072026 Stable sort keeps newest-first inside the same priority (the zset already returns newest first).
-        usort($cards, static fn (array $a, array $b) => (int)$a['_priority'] <=> (int)$b['_priority']);
-        return array_map(fn (array $c) => $this->hydrateArticle($c), array_slice($cards, 0, $limit));
+        return array_map(fn (array $c) => $this->hydrateArticle($c), array_values($cards));
     }
 
     public function arranged(int $pageId, int $blockId): ?array
