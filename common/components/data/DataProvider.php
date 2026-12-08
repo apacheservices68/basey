@@ -812,6 +812,12 @@ class DataProvider extends Component
         return $this->dataLayer->getTermDetail($slug, 'slug');
     }
 
+    # 12082026 Use this when the caller knows its taxonomy: another taxonomy may use the same slug.
+    public function getTermBySlugV2(string $slug, int $taxonomyId): ?array
+    {
+        return $this->dataLayer->getTermDetailV2($taxonomyId, $slug);
+    }
+
     /**
      * get term details from term id
      *

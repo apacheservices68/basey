@@ -118,8 +118,9 @@ Bài chưa tới giờ đăng, bị gỡ hoặc bị xóa được lọc lúc đ
 |---|---|
 | `term:{id}` | Term (các cột của bảng) |
 | `termslug:{taxonomy}:{slug}` | Term, tra theo taxonomy + slug. **Nên dùng key này** |
-| `termslug:{slug}` | Dạng cũ, không phân biệt taxonomy: hai term trùng slug sẽ ghi đè nhau |
-| `termfull:{id}`, `termfullslug:{slug}` | Term kèm `children` và chuỗi `parent`, cho tầng đọc cũ (`RedisCacheLayer`) |
+| `termslug:{slug}` | Dạng cũ, không phân biệt taxonomy. Trùng slug thì thuộc về term đang bật có **id nhỏ nhất** (giống truy vấn MySQL) |
+| `termfull:{id}`, `termfullslug:{slug}` | Term kèm `children` và chuỗi `parent`, cho tầng đọc cũ (`RedisCacheLayer`). Khi một term đổi, term cha (cũ, mới) và mọi con cháu cũng được ghi lại |
+| `termfullslug:{taxonomy}:{slug}` | Như trên, tra theo taxonomy + slug (`dbHelper->getTermBySlugV2`) |
 | `page:{id}`, `pageslug:{slug}` | Page của page builder. `slug` có tiền tố app, ví dụ `afamily-home` |
 | `pageblocks:{id}` | `{"rows":[{"region":0,"block_id":29}, ...]}`: block nào nằm vùng nào, theo thứ tự |
 | `block:{id}` | Một block (loại, tham số) |

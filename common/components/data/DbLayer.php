@@ -944,6 +944,17 @@ class DbLayer extends DataLayer
         }
     }
 
+    # 12082026 Same shape as getTermDetail($slug, 'slug'), limited to one taxonomy.
+    public function getTermDetailV2(int $taxonomyId, string $slug): ?array
+    {
+        $term = \common\models\Term::find()->where(['taxonomy_id' => $taxonomyId, 'slug' => (string)pStTs($slug)])->active()->one();
+        if ($term === null) {
+            return null;
+        }
+        $children = \common\models\Term::find()->where(['parent' => $term->id])->active()->asArray()->all();
+        return array_merge($term->toArray(), ['children' => $children ?: null, 'parent' => getParents(\common\models\Term::class, $term->parent, 'parent')]);
+    }
+
     /**
      * get term detail information
      *

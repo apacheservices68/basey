@@ -183,34 +183,86 @@ final class FeedIndexer
         }
         $commands = [];
         if ($old) {
-            # 12072026 The scoped key (taxonomy + slug) is exclusive to this term; the legacy slug-only keys are shared by
-            # same-slug terms of other taxonomies, so they are removed only while they still point at this term.
-            $commands[] = $s->del(FeedKey::termSlug((int)$old['taxonomy_id'], $old['slug']));
-            foreach ([FeedKey::legacyTermSlug($old['slug']), FeedKey::termFullSlug($old['slug'])] as $legacy) {
-                (int)($s->getJson($legacy)['id'] ?? 0) === $id && $commands[] = $s->del($legacy);
-            }
+            $commands[] = $s->del(FeedKey::termSlug((int)$old['taxonomy_id'], $old['slug']), FeedKey::termFullScopedSlug((int)$old['taxonomy_id'], $old['slug']));
         }
         if ($live) {
             $plain = $term->attributes;
-            $full = $plain + ['children' => null];
-            $children = Term::find()->where(['parent' => $term->id, 'status' => Term::TERM_STATUS_ACTIVE])->asArray()->all();
-            $full['children'] = $children ?: null;
-            $full['parent'] = function_exists('getParents') ? getParents(Term::class, $term->parent, 'parent') : [];
             $commands[] = $s->set(FeedKey::term($id), $plain);
-            $commands[] = $s->set(FeedKey::legacyTermSlug($term->slug), $plain);
             # 12072026 Slugs are unique per taxonomy only, so readers of one site look terms up by taxonomy + slug.
             $commands[] = $s->set(FeedKey::termSlug((int)$term->taxonomy_id, $term->slug), $plain);
-            $commands[] = $s->set(FeedKey::termFull($id), $full);
-            $commands[] = $s->set(FeedKey::termFullSlug($term->slug), $full);
+            array_push($commands, ...$this->nestedCommands($term));
         } else {
             $scope = FeedKey::scope($id, 0);
             $commands[] = $s->del(FeedKey::term($id), FeedKey::termFull($id), FeedKey::latest($scope), FeedKey::mostViewed($scope));
+        }
+        # 12082026 Parents list their children and children carry the parent chain, so relatives are rewritten too.
+        $relatives = $this->relatives($id, array_filter([(int)($old['parent'] ?? 0), (int)($term->parent ?? 0)]));
+        foreach ($relatives as $relative) {
+            array_push($commands, ...$this->nestedCommands($relative));
+        }
+        foreach (array_unique(array_filter([$old['slug'] ?? null, $term->slug ?? null, ...array_column($relatives, 'slug')])) as $slug) {
+            array_push($commands, ...$this->sharedSlugCommands((string)$slug));
         }
         $s->atomic($commands);
         foreach ($this->sinks as $sink) {
             $live ? $sink->putTerm($id, $plain) : $sink->removeTerm($id);
         }
         $this->next?->revalidate(CacheTags::term($id, $old, $live ? $plain : null));
+    }
+
+    private function nested(Term $term): array
+    {
+        $children = Term::find()->where(['parent' => $term->id, 'status' => Term::TERM_STATUS_ACTIVE])->asArray()->all();
+        $parents = function_exists('getParents') ? getParents(Term::class, $term->parent, 'parent') : [];
+        return array_merge($term->attributes, ['children' => $children ?: null, 'parent' => $parents]);
+    }
+
+    private function nestedCommands(Term $term): array
+    {
+        $full = $this->nested($term);
+        return [
+            $this->store->set(FeedKey::termFull((int)$term->id), $full),
+            $this->store->set(FeedKey::termFullScopedSlug((int)$term->taxonomy_id, $term->slug), $full),
+        ];
+    }
+
+    /**
+     * @param int[] $parentIds old and new parent
+     * @return Term[] those parents and every descendant of the term, active ones only
+     */
+    private function relatives(int $termId, array $parentIds): array
+    {
+        $found = Term::find()->where(['id' => $parentIds, 'status' => Term::TERM_STATUS_ACTIVE])->indexBy('id')->all();
+        $level = [$termId];
+        $seen = [$termId => true];
+        while ($level) {
+            $next = [];
+            foreach (Term::find()->where(['parent' => $level, 'status' => Term::TERM_STATUS_ACTIVE])->all() as $child) {
+                # 12082026 `seen` stops a parent loop made by bad data.
+                if (!isset($seen[$child->id])) {
+                    $seen[$child->id] = true;
+                    $found[$child->id] = $child;
+                    $next[] = $child->id;
+                }
+            }
+            $level = $next;
+        }
+        unset($found[$termId]);
+        return array_values($found);
+    }
+
+    # 12082026 The keys without a taxonomy go to the oldest active term of the slug (what the MySQL lookup returns),
+    # not to whichever term was synced last.
+    private function sharedSlugCommands(string $slug): array
+    {
+        $owner = Term::find()->where(['slug' => $slug, 'status' => Term::TERM_STATUS_ACTIVE])->orderBy(['id' => SORT_ASC])->one();
+        if ($owner === null) {
+            return [$this->store->del(FeedKey::legacyTermSlug($slug), FeedKey::termFullSlug($slug))];
+        }
+        return [
+            $this->store->set(FeedKey::legacyTermSlug($slug), $owner->attributes),
+            $this->store->set(FeedKey::termFullSlug($slug), $this->nested($owner)),
+        ];
     }
 
     /**

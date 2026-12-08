@@ -88,6 +88,11 @@ final class FeedKey
         return "termfullslug:$slug";
     }
 
+    public static function termFullScopedSlug(int $taxonomyId, string $slug): string
+    {
+        return "termfullslug:$taxonomyId:$slug";
+    }
+
     public static function page(int $id): string
     {
         return "page:$id";

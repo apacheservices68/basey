@@ -78,6 +78,12 @@ class RedisCacheLayer extends DbLayer
         return $this->read($key);
     }
 
+    # 12082026 V1 finds a term by slug alone; V2 also takes the taxonomy, where the slug is unique.
+    public function getTermDetailV2(int $taxonomyId, string $slug): ?array
+    {
+        return $this->read(\common\components\feed\FeedKey::termFullScopedSlug($taxonomyId, (string)pStTs($slug)));
+    }
+
     public function getKeyStorageItem($mode_key)
     {
         $row = $this->read('ks:' . $mode_key);

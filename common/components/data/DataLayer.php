@@ -1043,6 +1043,12 @@ class DataLayer
         self::log('Begin get term details with ' . $mode . ' = ' . $param);
     }
 
+    # 12082026 Default of the "none" driver.
+    public function getTermDetailV2(int $taxonomyId, string $slug): ?array
+    {
+        return null;
+    }
+
     /**
      * get tag details
      *
