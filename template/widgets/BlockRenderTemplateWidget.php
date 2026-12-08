@@ -2,6 +2,7 @@
 
 namespace template\widgets;
 
+use common\components\arrangement\ArrangementPreview;
 use Exception;
 use template\components\TemplateHelpers;
 use yii\base\Widget;
@@ -116,6 +117,11 @@ class BlockRenderTemplateWidget extends Widget
             ]);
         } else {
             $output = '';
+        }
+        # 12082026 Only inside the signed "Xếp trang" preview.
+        if (ArrangementPreview::isActive()) {
+            ArrangementPreview::registerReporter(Yii::$app->view);
+            $output = ArrangementPreview::wrap((int)($block['id'] ?? 0), (string)$output);
         }
         echo $output;
     }

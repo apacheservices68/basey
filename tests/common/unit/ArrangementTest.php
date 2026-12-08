@@ -2,6 +2,7 @@
 
 namespace tests\common\unit;
 
+use common\components\arrangement\ArrangementPreview;
 use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
 use common\components\feed\FeedStore;
@@ -122,6 +123,15 @@ class ArrangementTest extends ArticleFeedTest
         $this->assertSame([1 => 1, 2 => 2], (new FamilyList(['number' => 3]))->arrangementSlots());
         $this->assertSame([1 => 6], (new FamilyList(['style' => 'ranked', 'number' => 6]))->arrangementSlots());
         $this->assertSame([], (new FamilyList(['paginate' => 1]))->arrangementSlots());
+    }
+
+    public function testPreviewTokenIsSignedAndExpires(): void
+    {
+        $token = ArrangementPreview::token(60, 1000);
+        $this->assertTrue(ArrangementPreview::isValid($token, 1000));
+        $this->assertFalse(ArrangementPreview::isValid($token, 2000), 'expired');
+        $this->assertFalse(ArrangementPreview::isValid('9999999999.forged', 1000));
+        $this->assertFalse(ArrangementPreview::isValid('', 1000));
     }
 
     private function save(array $blocks): void
