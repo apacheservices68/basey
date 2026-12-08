@@ -25,6 +25,9 @@ Use `--glob '!{vendor,packages,node_modules}'`-style excludes with any search. E
 - Add an index for every column used to look rows up (WHERE/JOIN/ORDER), plus composites such as `(slug,status)`. Name them `idx_<table>_<columns>` (unique: `uq_<table>_<columns>`) and drop them in `down()`. Old migrations are never edited; add a new one (`common\components\db\KeyWidener` widens keys and adds missing indexes idempotently).
 - `term.slug` is unique per taxonomy (blocks/menus use the term id); feed readers look terms up by taxonomy + slug.
 
+## Page arrangement rule (owner, 12082026)
+- Every dynamic article block that can be arranged ("Xếp trang") has TWO data sources: the hand-picked articles when unlocked, otherwise its automatic list (term / priority / latest / another list). Family blocks extend `FamilyDataBlock`. See `docs/xep-trang.md`.
+
 ## Frontend / API rule (owner, 12072026)
 - The PHP API (`api/`, v1 and v2) is never called directly from a browser. A middle layer sits between them: browser -> Next.js (`web-next/`, route handlers such as `/api/search`, which cache and rate-limit) -> API v2 (internal network only).
 - Interactive features (search, "load more") get a route handler in `web-next/`; client components call that, never `api.*`.

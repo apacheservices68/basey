@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace template\desktop\family\blocks\family_hero;
 
-use common\models\Article;
-use template\desktop\family\blocks\FamilyBlock;
+use template\desktop\family\blocks\FamilyDataBlock;
 use template\desktop\family\services\ArticleFeed;
 
 /**
@@ -13,7 +12,7 @@ use template\desktop\family\services\ArticleFeed;
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
-class FamilyHero extends FamilyBlock
+class FamilyHero extends FamilyDataBlock
 {
     public $id = 'family_hero';
     public $term = 0;
@@ -52,20 +51,18 @@ class FamilyHero extends FamilyBlock
         return [1 => 1, 2 => max(2, (int)$this->number) - 1];
     }
 
-    protected function renderBlock(): string
+    # 12082026 Automatic source: priority stories (or the newest), the first one is the big story.
+    protected function automaticItems(ArticleFeed $feed): array
     {
-        $feed = new ArticleFeed();
-        $picked = $this->arranged($feed);
-        if ($picked !== null) {
-            return $this->renderHero($picked[1][0] ?? null, $picked[2]);
-        }
         $number = max(2, (int)$this->number);
         $items = $this->lead === self::LEAD_LATEST ? $feed->list((int)$this->term, $number) : $feed->highlighted((int)$this->term, $number);
-        return $this->renderHero(array_shift($items), $items);
+        return [1 => array_slice($items, 0, 1), 2 => array_slice($items, 1)];
     }
 
-    private function renderHero(?Article $lead, array $items): string
+    protected function renderItems(array $items): string
     {
-        return $lead || $items ? $this->render('hero', ['lead' => $lead, 'items' => $items]) : '';
+        $lead = $items[1][0] ?? null;
+        $side = $items[2] ?? [];
+        return $lead || $side ? $this->render('hero', ['lead' => $lead, 'items' => $side]) : '';
     }
 }

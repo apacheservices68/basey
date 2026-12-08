@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace template\desktop\family\blocks\family_list;
 
 use common\models\Term;
-use template\desktop\family\blocks\FamilyBlock;
+use template\desktop\family\blocks\FamilyDataBlock;
 use template\desktop\family\services\ArticleFeed;
 use yii\data\Pagination;
 
@@ -15,7 +15,7 @@ use yii\data\Pagination;
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
-class FamilyList extends FamilyBlock
+class FamilyList extends FamilyDataBlock
 {
     public const STYLES = ['section' => 'Section (lead + list)', 'list' => 'List (cards)', 'ranked' => 'Ranked (numbers)', 'compact' => 'Compact'];
     public const TERM_ALL = 0;
@@ -28,6 +28,10 @@ class FamilyList extends FamilyBlock
     public $style = 'section';
     public $order = ArticleFeed::ORDER_LATEST;
     public $paginate = 0;
+
+    # 12082026 Filled while rendering: both sources share the title term, only the automatic one has a pager.
+    private ?Term $resolved = null;
+    private ?Pagination $pager = null;
 
     public function params(): array
     {
@@ -58,28 +62,26 @@ class FamilyList extends FamilyBlock
             ->where(['taxonomy_id' => ArticleFeed::TAXONOMY_ID, 'status' => Term::TERM_STATUS_ACTIVE])->orderBy('name')->indexBy('id')->column();
     }
 
-    protected function renderBlock(): string
+    protected function prepare(ArticleFeed $feed): bool
     {
-        $feed = new ArticleFeed();
         $term = $this->resolveTerm($feed);
-        if ($term === false) {
-            return '';
-        }
-        $picked = $this->arranged($feed);
-        if ($picked !== null) {
-            return $this->renderList($term, $picked[1], $picked[2] ?? [], null);
-        }
-        $termId = $term ? (int)$term->id : 0;
+        $this->resolved = $term ?: null;
+        $this->pager = null;
+        return $term !== false;
+    }
+
+    # 12082026 Automatic source: the term's latest or most viewed articles, split like the arranged positions.
+    protected function automaticItems(ArticleFeed $feed): array
+    {
+        $termId = (int)($this->resolved?->id ?? 0);
         $number = max(1, (int)$this->number);
-        $pager = null;
         $offset = 0;
         if ($this->paginate) {
-            $pager = new Pagination(['totalCount' => $feed->count($termId), 'pageSize' => $number, 'validatePage' => false]);
-            $offset = $pager->offset;
+            $this->pager = new Pagination(['totalCount' => $feed->count($termId), 'pageSize' => $number, 'validatePage' => false]);
+            $offset = $this->pager->offset;
         }
         $items = $feed->list($termId, $number, $offset, (string)$this->order);
-        $lead = $this->style === 'section' ? array_slice($items, 0, 1) : $items;
-        return $this->renderList($term, $lead, $this->style === 'section' ? array_slice($items, 1) : [], $pager);
+        return $this->style === 'section' ? [1 => array_slice($items, 0, 1), 2 => array_slice($items, 1)] : [1 => $items];
     }
 
     # 12082026 "section" has a big story (position 1) and a short list (position 2); other styles are one list.
@@ -96,18 +98,20 @@ class FamilyList extends FamilyBlock
         return $number > 1 ? [1 => 1, 2 => $number - 1] : [1 => 1];
     }
 
-    private function renderList(?Term $term, array $first, array $second, ?Pagination $pager): string
+    protected function renderItems(array $items): string
     {
-        if (!$first && !$second && !$pager) {
+        $first = $items[1] ?? [];
+        $second = $items[2] ?? [];
+        if (!$first && !$second && !$this->pager) {
             return '';
         }
         $section = $this->style === 'section';
         return $this->render($this->style, [
             'lead' => $section ? ($first[0] ?? null) : null,
             'items' => $section ? $second : $first,
-            'pager' => $pager,
-            'term' => $term,
-            'title' => $this->title !== '' ? (string)$this->title : ($term?->name ?? ''),
+            'pager' => $this->pager,
+            'term' => $this->resolved,
+            'title' => $this->title !== '' ? (string)$this->title : ($this->resolved?->name ?? ''),
         ]);
     }
 

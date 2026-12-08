@@ -38,9 +38,11 @@ Màn xếp trang -> ArrangementRepository (bảng zyz_page_arrangement)
 - **Bảng `page_arrangement`:** mỗi bài một dòng (`page_id`, `block_id`, `position` = nhóm NB, `sort_order`, `article_id`).
   Dòng `position = 0, article_id = 0` đánh dấu block đang mở khóa.
 - **Key Redis:** xem `docs/redis-flow.md`.
-- **Cho một block xếp được:** block implement `common\components\arrangement\ArrangeableBlock`. Block họ `family` kế thừa
-  `FamilyBlock`: chỉ cần ghi đè `arrangementSlots()` (ví dụ `[1 => 1, 2 => 4]`) và gọi `$this->arranged($feed)` khi render
-  (`null` = tự động). Xem `FamilyHero`, `FamilyList`.
+- **Quy tắc: block đổ bài xếp được phải có 2 nguồn dữ liệu.** Đang khóa thì lấy nguồn tự động (theo cài đặt của block: term,
+  priority, mới nhất, xem nhiều, hoặc một danh sách khác); đang mở khóa thì lấy bài đã xếp.
+- **Thêm block mới (họ `family`):** kế thừa `FamilyDataBlock` và viết `arrangementSlots()` (ví dụ `[1 => 1, 2 => 4]`),
+  `automaticItems()` (nguồn tự động), `renderItems()` (vẽ, dùng chung cho cả hai nguồn). Xem `FamilyHero`, `FamilyList`.
+  Layout khác thì implement `common\components\arrangement\ArrangeableBlock` và giữ đúng quy tắc trên.
 - **Đang xếp được:** `family_hero`, `family_list` (trừ block có phân trang). Layout khác chưa có block nào.
 - **Page không hiện trong danh sách:** page loại `detail`, `tag`, `search` và trang `-404-page`.
 - **Xem trước:** frontend chỉ đánh dấu block khi URL có `?arrange=<token>` ký bằng `APP_SECRET` (hạn 2 giờ). Domain lấy từ
