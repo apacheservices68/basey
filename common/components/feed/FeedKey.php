@@ -43,6 +43,22 @@ final class FeedKey
         return $termId > 0 ? "t:$termId" : "x:$taxonomyId";
     }
 
+    # 12082026 Tags only have a latest list: l:g:<id>.
+    public static function tagScope(int $tagId): string
+    {
+        return "g:$tagId";
+    }
+
+    public static function tag(int $id): string
+    {
+        return "tag:$id";
+    }
+
+    public static function tagSlug(string $slug): string
+    {
+        return "tagslug:$slug";
+    }
+
     public static function latest(string $scope): string
     {
         return "l:$scope";

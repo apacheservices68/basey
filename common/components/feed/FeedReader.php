@@ -60,6 +60,21 @@ final class FeedReader
         return $this->store->getJson(FeedKey::termSlug($taxonomyId, $slug));
     }
 
+    public function tagBySlug(string $slug): ?array
+    {
+        return $this->store->getJson(FeedKey::tagSlug($slug));
+    }
+
+    /**
+     * @return array{total:int,items:list<array>} cards of a tag, newest first, published before now
+     */
+    public function taggedArticles(int $tagId, int $limit, int $offset): array
+    {
+        $now = $this->now ?? time();
+        $key = FeedKey::latest(FeedKey::tagScope($tagId));
+        return ['total' => $this->store->countBefore($key, $now), 'items' => $this->cards($this->store->rangeNewest($key, $offset, $limit, $now), $now)];
+    }
+
     /**
      * @return array{total:int,items:list<array>} cards of the term (or of the whole taxonomy when $termId is 0), published before now
      */

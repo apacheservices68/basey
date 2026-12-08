@@ -21,7 +21,7 @@ use yii\helpers\Console;
  */
 class FeedController extends Controller
 {
-    /** @var string comma separated kinds to rebuild: article,term,page,block,apps,key,menu,arrangement or all */
+    /** @var string comma separated kinds to rebuild: article,term,page,block,apps,key,menu,arrangement,tag,trending or all */
     public $kinds = 'all';
 
     /** @var string comma separated ids (keys for key and menu): rebuild only these, of exactly one kind */
@@ -85,7 +85,7 @@ class FeedController extends Controller
     public function actionStatus(): int
     {
         $store = FeedStore::app();
-        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage', 'menu:*' => 'menus', 'arr:*' => 'arrangement'] as $pattern => $label) {
+        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage', 'menu:*' => 'menus', 'tag:*' => 'tags', 'v7:*' => 'week lists', 'arr:*' => 'arrangement'] as $pattern => $label) {
             $this->stdout(sprintf("%-12s %d\n", $label, $store->countKeys($pattern)));
         }
         $this->stdout(sprintf("%-12s %s\n", 'apps', $store->getJson('apps') ? 'yes' : 'no'));

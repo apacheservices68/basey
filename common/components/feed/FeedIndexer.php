@@ -15,6 +15,7 @@ use common\models\Article;
 use common\components\error\SwitchableErrorHandler;
 use common\components\pageblock\BlockParamsCodec;
 use common\models\KeyStorageItem;
+use common\models\Tag;
 use common\models\Term;
 use common\models\WidgetMenu;
 use yii\db\Query;
@@ -44,10 +45,11 @@ final class FeedIndexer
     public const KIND_FLUSH = 'flush';
     # 12082026 The weekly most-viewed lists, rebuilt as a whole (id is always 0).
     public const KIND_TRENDING = 'trending';
+    public const KIND_TAG = 'tag';
 
-    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU, self::KIND_ARRANGEMENT, self::KIND_TRENDING];
+    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU, self::KIND_ARRANGEMENT, self::KIND_TAG, self::KIND_TRENDING];
     # 12082026 Kinds that can never change the domain map.
-    public const MAPLESS_KINDS = [self::KIND_ARTICLE, self::KIND_ARRANGEMENT, self::KIND_TRENDING];
+    public const MAPLESS_KINDS = [self::KIND_ARTICLE, self::KIND_ARRANGEMENT, self::KIND_TRENDING, self::KIND_TAG];
 
     private const PAGE_ACTIVE = 1;
     private const PAGE_BLOCK_ACTIVE = 1;
@@ -80,6 +82,7 @@ final class FeedIndexer
             self::KIND_ARRANGEMENT => $this->syncArrangement((string)$id),
             self::KIND_FLUSH => $this->flush(),
             self::KIND_TRENDING => TrendingLists::app()->rebuild(),
+            self::KIND_TAG => $this->syncTag((int)$id),
             default => throw new \InvalidArgumentException("Unknown feed kind: $kind"),
         };
         # 12062026 The domain map only changes with terms, pages, blocks, menus, apps and keys; saving an article never does.
@@ -124,6 +127,9 @@ final class FeedIndexer
                     $newKeys[] = [FeedKey::prioritized($priority, $term), (int)$article->published_at];
                     $newKeys[] = [FeedKey::prioritized($priority, $taxonomy), (int)$article->published_at];
                 }
+            }
+            foreach ($this->articleTagIds($id) as $tagId) {
+                $newKeys[] = [FeedKey::latest(FeedKey::tagScope($tagId)), (int)$article->published_at];
             }
         } else {
             $commands[] = $s->del(FeedKey::article($id), FeedKey::card($id));
@@ -288,6 +294,23 @@ final class FeedIndexer
         return $moved || $this->store->count(FeedKey::latest(FeedKey::scope($termId, 0))) < (int)$query->count() ? $query->column() : [];
     }
 
+    # 12082026 Tag: detail by id and slug. Its article list is filled by the article jobs (l:g:<id>).
+    public function syncTag(int $id): void
+    {
+        $s = $this->store;
+        $old = $s->getJson(FeedKey::tag($id));
+        $tag = Tag::findOne($id);
+        $commands = [$tag
+            ? $s->set(FeedKey::tag($id), $tag->attributes)
+            : $s->del(FeedKey::tag($id), FeedKey::latest(FeedKey::tagScope($id)))];
+        foreach (array_unique(array_filter([$old['slug'] ?? null, $tag->slug ?? null])) as $slug) {
+            # 12082026 Tag slugs are not unique: the oldest tag owns the slug.
+            $owner = Tag::find()->where(['slug' => $slug])->orderBy(['id' => SORT_ASC])->one();
+            $commands[] = $owner ? $s->set(FeedKey::tagSlug($slug), $owner->attributes) : $s->del(FeedKey::tagSlug($slug));
+        }
+        $s->atomic($commands);
+    }
+
     # 12062026 Page: detail by id and slug + its block placement list. Inactive pages disappear from Redis.
     public function syncPage(int $id): void
     {
@@ -400,6 +423,14 @@ final class FeedIndexer
             ->from('{{%article_term}} at')->innerJoin('{{%term}} t', 't.id = at.term_id')
             ->where(['at.article_id' => $articleId, 't.status' => Term::TERM_STATUS_ACTIVE])->all();
         return array_map(static fn ($r) => array_map('intval', $r), $rows);
+    }
+
+    /**
+     * @return int[]
+     */
+    private function articleTagIds(int $articleId): array
+    {
+        return array_map('intval', (new Query())->select('tag_id')->distinct()->from('{{%tag_relationship}}')->where(['article_id' => $articleId])->column());
     }
 
     # 12072026 article_meta.priority: 0 none, 1 top story, 2, 3; anything else counts as none.

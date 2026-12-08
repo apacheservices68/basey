@@ -10,6 +10,7 @@ use yii\web\BadRequestHttpException;
 
 /**
  * GET /v2/articles?term=<id>&limit=&offset=&order=latest|views  ->  article cards of a term.
+ * GET /v2/articles?tag=<slug>&limit=&offset=            ->  article cards of a tag, newest first.
  * GET /v2/articles/highlighted?term=|taxonomy=&limit=   ->  priority list (big story first), padded with the latest.
  * GET /v2/article/<slug>                                        ->  one published article (content with full resource URLs).
  *
@@ -20,13 +21,23 @@ final class ArticleController extends ReadController
     private const MAX_LIMIT = 50;
 
     # 12072026 `term` = a term id, or 0 with `taxonomy` = every article of that taxonomy.
-    public function actionIndex(int $term = 0, int $taxonomy = 0, int $limit = 10, int $offset = 0, string $order = FeedReader::ORDER_LATEST): array
+    public function actionIndex(int $term = 0, int $taxonomy = 0, int $limit = 10, int $offset = 0, string $order = FeedReader::ORDER_LATEST, string $tag = ''): array
     {
+        if ($tag !== '') {
+            return $this->byTag($tag, max(1, min(self::MAX_LIMIT, $limit)), max(0, $offset));
+        }
         in_array($order, [FeedReader::ORDER_LATEST, FeedReader::ORDER_VIEWS], true) || throw new BadRequestHttpException('Unknown order.');
         $term > 0 || $taxonomy > 0 || throw new BadRequestHttpException('Give term or taxonomy.');
         $limit = max(1, min(self::MAX_LIMIT, $limit));
         $list = $this->reader()->articles($term, $limit, max(0, $offset), $order, $taxonomy);
         return ['term' => $term, 'taxonomy' => $taxonomy, 'limit' => $limit, 'offset' => max(0, $offset), 'total' => $list['total'], 'items' => array_map($this->card(...), $list['items'])];
+    }
+
+    private function byTag(string $slug, int $limit, int $offset): array
+    {
+        $tag = $this->reader()->tagBySlug($slug) ?? $this->notFound('Tag');
+        $list = $this->reader()->taggedArticles((int)$tag['id'], $limit, $offset);
+        return ['tag' => ['id' => (int)$tag['id'], 'name' => (string)$tag['name'], 'slug' => (string)$tag['slug']], 'limit' => $limit, 'offset' => $offset, 'total' => $list['total'], 'items' => array_map($this->card(...), $list['items'])];
     }
 
     # 12072026 GET /v2/articles/highlighted: big-story list ordered by the per-term priority, padded with the latest.

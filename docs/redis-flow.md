@@ -69,6 +69,7 @@ Mọi key feed có dạng `zyz:feed:<tên>`. `zyz` là `DATA_PREFIX`. Các bản
 | | `tp1`, `tp2`... | term priority: bài ở nấc 1, 2... **trong riêng một term** |
 | phạm vi | `t` | term (chuyên mục) |
 | | `x` | taxonomy (cả cây chuyên mục) |
+| | `g` | tag (chỉ có `l:g:{tag}`) |
 | id | số | id của term hoặc taxonomy |
 
 Ví dụ: `l:t:117` = bài mới nhất của term 117. `v:x:2` = bài xem nhiều của taxonomy 2. `tp1:t:117` = bài nấc 1 trong term 117.
@@ -81,6 +82,7 @@ Danh sách **chỉ chứa id bài**. Nội dung hiển thị lấy tiếp từ `
 |---|---|---|
 | `l:t:{term}`, `l:x:{taxonomy}` | Mọi bài đã xuất bản | `published_at` |
 | `v:t:{term}`, `v:x:{taxonomy}` | Mọi bài đã xuất bản | `views` |
+| `l:g:{tag}` | Bài đã xuất bản có tag đó | `published_at` |
 | `v7:t:{term}`, `v7:x:{taxonomy}` | 100 bài nhiều lượt nhất trong 7 ngày | số lượt trong 7 ngày |
 | `p{nấc}:t:{term}`, `p{nấc}:x:{taxonomy}` | Bài có `article_meta.priority = nấc` (1 đến 3) | `published_at` |
 | `tp{nấc}:t:{term}` | Bài có `article_term.priority = nấc` trong term đó | `published_at` |
@@ -131,6 +133,7 @@ Bài chưa tới giờ đăng, bị gỡ hoặc bị xóa được lọc lúc đ
 | `menu:{key}` | `{"items":[...]}`, ví dụ `menu:frontend.vi.afamily` |
 | `ks:{key}` | `{"value":...}`: Key-Value Storage ở backend, ví dụ `ks:frontend.debug` |
 | `apps` | `{"map":{...}}`: bản đồ domain → app |
+| `tag:{id}`, `tagslug:{slug}` | Tag. Hai tag trùng slug thì key slug thuộc về id nhỏ nhất |
 
 Ngoài ra, trong DB 2 có `zyz:lock:{kind}:{id}` (string, tự hết hạn sau 5 phút): khóa của job đang chạy, không thuộc `zyz:feed:` nên `flush` không xóa.
 

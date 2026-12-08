@@ -9,6 +9,7 @@ use backend\modules\pb\models\pb\DynamicPage;
 use common\components\arrangement\ArrangementRepository;
 use common\models\Article;
 use common\models\KeyStorageItem;
+use common\models\Tag;
 use common\models\Term;
 use common\models\WidgetMenu;
 use yii\db\Expression;
@@ -37,6 +38,7 @@ final class FeedSource
             FeedIndexer::KIND_BLOCK => $this->page(Block::find(), Block::tableName() . '.id', $after, $limit),
             FeedIndexer::KIND_KEY => $this->page(KeyStorageItem::find(), 'key', $after, $limit),
             FeedIndexer::KIND_MENU => $this->page(WidgetMenu::find(), 'key', $after, $limit),
+            FeedIndexer::KIND_TAG => $this->page(Tag::find(), Tag::tableName() . '.id', $after, $limit),
             FeedIndexer::KIND_APPS, FeedIndexer::KIND_TRENDING => $after === null ? [0] : [],
             FeedIndexer::KIND_ARRANGEMENT => $this->arrangements($after, $limit),
             default => throw new \InvalidArgumentException("Unknown kind: $kind"),

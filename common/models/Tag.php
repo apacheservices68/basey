@@ -56,6 +56,7 @@ class Tag extends ActiveRecord
                 'attribute' => 'name',
                 'immutable' => true,
             ],
+            'feedSync' => ['class' => \common\behaviors\FeedSyncBehavior::class, 'kind' => 'tag'],
         ];
     }
 
