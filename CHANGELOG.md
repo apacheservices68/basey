@@ -4,6 +4,8 @@ Author: Banh Vinh <apacheservices68@gmail.com>
 
 ## 2026-12-08 — One `worker` service under supervisord
 - Feed queue renamed `test_queue` -> `feed_queue`: set `QUEUE_NAME` in `.env`, then `docker compose up -d --force-recreate app worker` and `docker compose restart nginx`. Delete the old queue afterwards (`docker compose exec rabbitmq rabbitmqctl delete_queue -p media_hub test_queue`): it stays bound to the exchange and keeps receiving a copy of every job.
+- `mailpit` is commented out too; sending mail fails until it is uncommented.
+- Unused services `s3` and `elasticsearch` are commented out in `docker-compose.yml`; `.env.dist` now has `FEED_SINKS=redis`.
 - Services `hit-worker` and `hit-flush` are gone; `worker` runs `feed`, `hit` and `hit-flush` as supervisord programs (sample `docker/supervisor/supervisord.conf.dist` mounted at `/etc/supervisord.conf`, override with `SUPERVISOR_CONF`). Rebuild with `docker compose up -d --build --remove-orphans`.
 
 ## 2026-12-07 — Resource tool rebuilt (backend/modules/resource)

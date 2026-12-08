@@ -344,7 +344,7 @@ Tên miền `*.localhost` thường tự trỏ về máy bạn; nếu không, th
 127.0.0.1 news.localhost bhd.localhost yii2-starter-kit.localhost backend.yii2-starter-kit.localhost
 ```
 
-Các dịch vụ: mysql (`db`), redis, rabbitmq, mailpit (UI mail tại http://localhost:8025), nginx, app.
+Các dịch vụ: mysql (`db`), redis, rabbitmq, nginx, app, worker. `mailpit` (UI mail tại http://localhost:8025) đang được comment trong `docker-compose.yml`, bỏ comment khi cần thử gửi mail.
 
 ---
 

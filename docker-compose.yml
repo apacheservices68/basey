@@ -71,29 +71,31 @@ services:
       RABBITMQ_DEFAULT_PASS: zYz123@
       RABBITMQ_DEFAULT_VHOST: media_hub
 
+  # 12082026 s3 and elasticsearch are unused for now; uncomment them (and the esdata volume) to bring them back.
   # 12062026 Optional feed backends for layouts that choose data_provider=s3 / elasticsearch.
   # Start with: docker compose --profile s3 --profile search up -d
-  s3:
-    image: adobe/s3mock:latest
-    profiles: ["s3"]
-    environment:
-      initialBuckets: feed,feedtest
-    ports: ["9090:9090"]
+  # s3:
+  #   image: adobe/s3mock:latest
+  #   profiles: ["s3"]
+  #   environment:
+  #     initialBuckets: feed,feedtest
+  #   ports: ["9090:9090"]
 
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
-    profiles: ["search"]
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-    ports: ["9200:9200"]
-    volumes:
-      - esdata:/usr/share/elasticsearch/data
+  # elasticsearch:
+  #   image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+  #   profiles: ["search"]
+  #   environment:
+  #     discovery.type: single-node
+  #     xpack.security.enabled: "false"
+  #     ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+  #   ports: ["9200:9200"]
+  #   volumes:
+  #     - esdata:/usr/share/elasticsearch/data
 
-  mailpit:
-    image: axllent/mailpit:latest
-    ports: ["8025:8025"]
+  # 12082026 mailpit is unused for now; uncomment before testing any feature that sends mail (SMTP_HOST=mailpit).
+  # mailpit:
+  #   image: axllent/mailpit:latest
+  #   ports: ["8025:8025"]
 
   # 12072026 Next.js frontend (pilot: dailynails2). Off by default: `docker compose --profile next up -d web-next`.
   web-next:
@@ -123,5 +125,5 @@ services:
     profiles: [tools]
     command: "true"
 
-volumes:
-  esdata:
+# volumes:
+#   esdata:

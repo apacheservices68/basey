@@ -143,10 +143,11 @@ không ai gọi.
 - Chọn provider bằng cách thêm key `layout.family.data_provider` ở backend **Key-Value Storage** (giá trị db/redis/s3/elasticsearch),
   hoặc đặt `LAYOUT_FAMILY_DATA_PROVIDER` trong `.env` (key storage ưu tiên hơn). Không đặt hoặc
   giá trị lạ thì dùng `db`. Chỉ layout đọc qua `ArticleSource` (hiện là `family`) áp dụng; layout cũ vẫn theo `DATA_DRIVER`.
-- Worker ghi thêm S3 / Elasticsearch theo `FEED_SINKS` (mặc định `redis,s3,elasticsearch`). Redis luôn được ghi.
+- Worker ghi thêm S3 / Elasticsearch theo `FEED_SINKS` (mặc định `redis`). Redis luôn được ghi.
 - Biến `.env`: `FEED_SINKS`, `FEED_S3_ENDPOINT|KEY|SECRET|BUCKET|REGION`, `FEED_ES_URL`, `FEED_ES_PREFIX`, `FEED_ES_REFRESH`.
   Không dùng `AWS_*` (bucket production).
-- Bật dịch vụ: `docker compose --profile s3 --profile search up -d`, rồi `feed/rebuild`.
+- Service `s3` và `elasticsearch` đang được comment trong `docker-compose.yml` (08/12/2026, chưa dùng). Muốn dùng: bỏ comment (cả volume `esdata`), đặt `FEED_SINKS=redis,s3,elasticsearch` trong `.env`,
+  `docker compose up -d --force-recreate app worker`, `docker compose --profile s3 --profile search up -d`, rồi `feed/rebuild`.
 - Không có failover: provider được chọn là nguồn duy nhất; chưa build hoặc lỗi thì hiện trang 404 (mục 10).
 - Header `X-Data-Provider` cho biết provider đang dùng. S3 không hỗ trợ "xem nhiều" (trả bài mới nhất).
 - Job `flush` không bao giờ retry.

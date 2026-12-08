@@ -46,7 +46,7 @@ docker compose exec app php console/yii migrate/up --interactive=0
 docker compose exec app php console/yii app/setup --interactive=0
 docker compose exec -u 1000 app composer test      # all suites
 ```
-URLs (add to /etc/hosts or rely on *.localhost): http://yii2-starter-kit.localhost (frontend), http://backend.yii2-starter-kit.localhost, http://api.yii2-starter-kit.localhost, mail UI http://localhost:8025.
+URLs (add to /etc/hosts or rely on *.localhost): http://yii2-starter-kit.localhost (frontend), http://backend.yii2-starter-kit.localhost, http://api.yii2-starter-kit.localhost. Mail UI (http://localhost:8025) is off: `mailpit` is commented out in `docker-compose.yml`.
 Note: composer `vendor-dir` is `packages/`; `vendor/` is only an old archive.
 
 ## Status (12062026)

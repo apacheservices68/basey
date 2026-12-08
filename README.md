@@ -25,7 +25,7 @@ docker compose run --rm -u 1000 -e HOME=/tmp -e NODE_OPTIONS=--openssl-legacy-pr
 | Frontend | http://yii2-starter-kit.localhost (pages end with `.htm`) |
 | Backend | http://backend.yii2-starter-kit.localhost (webmaster/webmaster, manager/manager, user/user) |
 | API docs | http://api.yii2-starter-kit.localhost/site/docs |
-| Mail UI | http://localhost:8025 |
+| Mail UI | http://localhost:8025 (off: uncomment `mailpit` in `docker-compose.yml`) |
 | RabbitMQ | http://localhost:15672 |
 
 Optional demo site (afamily-style news portal with ~210 sample articles):
