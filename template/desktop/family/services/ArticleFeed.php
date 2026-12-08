@@ -87,6 +87,14 @@ final class ArticleFeed
         return $items;
     }
 
+    /**
+     * @return array<int,Article[]>|null
+     */
+    public function arranged(int $pageId, int $blockId): ?array
+    {
+        return $this->source->arranged($pageId, $blockId);
+    }
+
     public function count(int $termId = 0): int
     {
         return $this->source->count($termId);

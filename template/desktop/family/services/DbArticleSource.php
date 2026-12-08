@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace template\desktop\family\services;
 
+use common\components\arrangement\ArrangementRepository;
 use common\models\Article;
 use common\models\Term;
 use yii\db\ActiveQuery;
@@ -42,6 +43,18 @@ final class DbArticleSource implements ArticleSource
             ->andWhere(['between', new \yii\db\Expression($priority), 1, 3])
             ->orderBy([new \yii\db\Expression($priority) => SORT_ASC, '{{%article}}.[[published_at]]' => SORT_DESC])
             ->limit($limit)->all();
+    }
+
+    public function arranged(int $pageId, int $blockId): ?array
+    {
+        $layout = (new ArrangementRepository())->ofBlock($pageId, $blockId);
+        if ($layout === null) {
+            return null;
+        }
+        $ids = $layout ? array_merge(...array_values($layout)) : [];
+        $articles = Article::find()->published()->select(array_map(static fn ($c) => "{{%article}}.[[$c]]", self::LIST_COLUMNS))
+            ->andWhere(['{{%article}}.[[id]]' => $ids])->indexBy('id')->all();
+        return array_map(static fn (array $picked) => array_values(array_filter(array_map(static fn (int $id) => $articles[$id] ?? null, $picked))), $layout);
     }
 
     public function count(int $termId): int

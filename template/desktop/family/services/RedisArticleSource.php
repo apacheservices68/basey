@@ -66,6 +66,23 @@ final class RedisArticleSource implements ArticleSource
         return array_map(fn (array $c) => $this->hydrateArticle($c), array_slice($cards, 0, $limit));
     }
 
+    public function arranged(int $pageId, int $blockId): ?array
+    {
+        $marker = $this->store->getJson(FeedIndexer::arrangementKey($pageId, $blockId));
+        if ($marker === null) {
+            return null;
+        }
+        $now = $this->now ?? time();
+        $result = [];
+        foreach ($marker['positions'] as $position) {
+            $ids = $this->store->rangeAll(FeedIndexer::arrangementKey($pageId, $blockId, (int)$position));
+            $cards = $ids ? array_filter($this->store->mgetJson(array_map(static fn ($id) => "card:$id", $ids))) : [];
+            $cards = array_filter($cards, static fn (array $c) => (int)$c['published_at'] < $now);
+            $result[(int)$position] = array_map(fn (array $c) => $this->hydrateArticle($c), array_values($cards));
+        }
+        return $result;
+    }
+
     public function count(int $termId): int
     {
         return $this->store->countBefore($termId > 0 ? "l:t:$termId" : 'l:x:' . ArticleFeed::TAXONOMY_ID, $this->now ?? time());

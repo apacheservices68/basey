@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace template\desktop\family\blocks\family_hero;
 
+use common\models\Article;
 use template\desktop\family\blocks\FamilyBlock;
 use template\desktop\family\services\ArticleFeed;
 
@@ -45,11 +46,26 @@ class FamilyHero extends FamilyBlock
         return !$this->hasErrors();
     }
 
+    # 12082026 Position 1 is the big story, position 2 the column beside it.
+    public function arrangementSlots(): array
+    {
+        return [1 => 1, 2 => max(2, (int)$this->number) - 1];
+    }
+
     protected function renderBlock(): string
     {
         $feed = new ArticleFeed();
+        $picked = $this->arranged($feed);
+        if ($picked !== null) {
+            return $this->renderHero($picked[1][0] ?? null, $picked[2]);
+        }
         $number = max(2, (int)$this->number);
         $items = $this->lead === self::LEAD_LATEST ? $feed->list((int)$this->term, $number) : $feed->highlighted((int)$this->term, $number);
-        return $items ? $this->render('hero', ['lead' => array_shift($items), 'items' => $items]) : '';
+        return $this->renderHero(array_shift($items), $items);
+    }
+
+    private function renderHero(?Article $lead, array $items): string
+    {
+        return $lead || $items ? $this->render('hero', ['lead' => $lead, 'items' => $items]) : '';
     }
 }

@@ -29,6 +29,13 @@ interface ArticleSource
      */
     public function prioritized(int $termId, int $limit): array;
 
+    /**
+     * Hand-picked articles of a block on a page, published ones only.
+     *
+     * @return array<int,Article[]>|null position => articles in order, null = not arranged
+     */
+    public function arranged(int $pageId, int $blockId): ?array;
+
     public function count(int $termId): int;
 
     public function bySlug(string $slug): ?Article;

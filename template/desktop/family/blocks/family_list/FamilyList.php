@@ -65,6 +65,10 @@ class FamilyList extends FamilyBlock
         if ($term === false) {
             return '';
         }
+        $picked = $this->arranged($feed);
+        if ($picked !== null) {
+            return $this->renderList($term, $picked[1], $picked[2] ?? [], null);
+        }
         $termId = $term ? (int)$term->id : 0;
         $number = max(1, (int)$this->number);
         $pager = null;
@@ -74,11 +78,33 @@ class FamilyList extends FamilyBlock
             $offset = $pager->offset;
         }
         $items = $feed->list($termId, $number, $offset, (string)$this->order);
-        if (!$items && !$pager) {
+        $lead = $this->style === 'section' ? array_slice($items, 0, 1) : $items;
+        return $this->renderList($term, $lead, $this->style === 'section' ? array_slice($items, 1) : [], $pager);
+    }
+
+    # 12082026 "section" has a big story (position 1) and a short list (position 2); other styles are one list.
+    public function arrangementSlots(): array
+    {
+        # 12082026 A paginated list is an archive, it cannot be hand-picked.
+        if ($this->paginate) {
+            return [];
+        }
+        $number = max(1, (int)$this->number);
+        if ($this->style !== 'section') {
+            return [1 => $number];
+        }
+        return $number > 1 ? [1 => 1, 2 => $number - 1] : [1 => 1];
+    }
+
+    private function renderList(?Term $term, array $first, array $second, ?Pagination $pager): string
+    {
+        if (!$first && !$second && !$pager) {
             return '';
         }
+        $section = $this->style === 'section';
         return $this->render($this->style, [
-            'items' => $items,
+            'lead' => $section ? ($first[0] ?? null) : null,
+            'items' => $section ? $second : $first,
             'pager' => $pager,
             'term' => $term,
             'title' => $this->title !== '' ? (string)$this->title : ($term?->name ?? ''),

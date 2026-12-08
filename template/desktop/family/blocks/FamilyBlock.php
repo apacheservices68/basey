@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace template\desktop\family\blocks;
 
+use common\components\arrangement\ArrangeableBlock;
 use common\components\pageblock\BlockParamsCodec;
+use common\models\Article;
+use template\desktop\family\services\ArticleFeed;
 use yii\base\Widget;
 
 /**
@@ -13,7 +16,7 @@ use yii\base\Widget;
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
-abstract class FamilyBlock extends Widget
+abstract class FamilyBlock extends Widget implements ArrangeableBlock
 {
     # 12062026 Names below are the contract used by BlockRenderTemplateWidget and the backend form.
     public $id = '';
@@ -65,6 +68,38 @@ abstract class FamilyBlock extends Widget
 
     public function afterBlockSave(): void
     {
+    }
+
+    # 12082026 Blocks that list articles override this; the rest stay locked on the "Xếp trang" screen.
+    public function arrangementSlots(): array
+    {
+        return [];
+    }
+
+    public function arrangementTaxonomy(): int
+    {
+        return ArticleFeed::TAXONOMY_ID;
+    }
+
+    /**
+     * Hand-picked articles of this block on this page. Missing places are NOT filled automatically.
+     *
+     * @return array<int,Article[]>|null position => articles, null = the block is automatic
+     */
+    protected function arranged(ArticleFeed $feed): ?array
+    {
+        $slots = $this->arrangementSlots();
+        $pageId = (int)($this->page['id'] ?? 0);
+        $blockId = (int)($this->block['id'] ?? 0);
+        $picked = $slots && $pageId && $blockId ? $feed->arranged($pageId, $blockId) : null;
+        if ($picked === null) {
+            return null;
+        }
+        $result = [];
+        foreach ($slots as $position => $capacity) {
+            $result[$position] = array_slice($picked[$position] ?? [], 0, $capacity);
+        }
+        return $result;
     }
 
     public function run()

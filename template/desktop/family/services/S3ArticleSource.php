@@ -59,6 +59,12 @@ final class S3ArticleSource implements ArticleSource
         return [];
     }
 
+    # 12082026 Arrangements are not mirrored to this backend yet: its blocks stay automatic.
+    public function arranged(int $pageId, int $blockId): ?array
+    {
+        return null;
+    }
+
     public function count(int $termId): int
     {
         return $this->store->count($this->prefix($termId), $this->startAfter($termId));
