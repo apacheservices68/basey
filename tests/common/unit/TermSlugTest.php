@@ -6,6 +6,7 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\components\feed\FeedIndexer;
+use common\components\feed\FeedKey;
 use common\components\feed\FeedStore;
 use common\models\Term;
 use yii\db\IntegrityException;
@@ -68,14 +69,14 @@ class TermSlugTest extends Unit
         $indexer->syncTerm((int)$a->id);
         $indexer->syncTerm((int)$b->id);
 
-        $this->assertSame((int)$a->id, (int)$store->getJson(FeedIndexer::scopedSlugKey(1, self::SLUG))['id']);
-        $this->assertSame((int)$b->id, (int)$store->getJson(FeedIndexer::scopedSlugKey(2, self::SLUG))['id']);
+        $this->assertSame((int)$a->id, (int)$store->getJson(FeedKey::termSlug(1, self::SLUG))['id']);
+        $this->assertSame((int)$b->id, (int)$store->getJson(FeedKey::termSlug(2, self::SLUG))['id']);
 
         # 12072026 Removing one term keeps the other one's keys (also the legacy slug-only key when it points at the other).
         $b->status = Term::TERM_STATUS_INACTIVE;
         $b->save(false);
         $indexer->syncTerm((int)$b->id);
-        $this->assertNull($store->getJson(FeedIndexer::scopedSlugKey(2, self::SLUG)));
-        $this->assertSame((int)$a->id, (int)$store->getJson(FeedIndexer::scopedSlugKey(1, self::SLUG))['id']);
+        $this->assertNull($store->getJson(FeedKey::termSlug(2, self::SLUG)));
+        $this->assertSame((int)$a->id, (int)$store->getJson(FeedKey::termSlug(1, self::SLUG))['id']);
     }
 }

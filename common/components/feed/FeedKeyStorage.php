@@ -18,7 +18,7 @@ class FeedKeyStorage extends KeyStorage
 {
     public function get($key, $default = null, $cache = true, $cachingDuration = false)
     {
-        $row = FeedStore::app()->getJson('ks:' . $key);
+        $row = FeedStore::app()->getJson(FeedKey::keyStorage($key));
         return $row === null ? $default : $row['value'];
     }
 }

@@ -26,7 +26,7 @@ final class FeedReader
 
     public function page(string $app, string $slug): ?array
     {
-        return $this->store->getJson("pageslug:$app-$slug");
+        return $this->store->getJson(FeedKey::pageSlug("$app-$slug"));
     }
 
     /**
@@ -34,12 +34,12 @@ final class FeedReader
      */
     public function pageBlocks(int $pageId): array
     {
-        return $this->store->getJson("pageblocks:$pageId")['rows'] ?? [];
+        return $this->store->getJson(FeedKey::pageBlocks($pageId))['rows'] ?? [];
     }
 
     public function block(int $id): ?array
     {
-        return $this->store->getJson("block:$id");
+        return $this->store->getJson(FeedKey::block($id));
     }
 
     /**
@@ -47,17 +47,17 @@ final class FeedReader
      */
     public function menu(string $key): ?array
     {
-        return $this->store->getJson("menu:$key")['items'] ?? null;
+        return $this->store->getJson(FeedKey::menu($key))['items'] ?? null;
     }
 
     public function term(int $id): ?array
     {
-        return $this->store->getJson("term:$id");
+        return $this->store->getJson(FeedKey::term($id));
     }
 
     public function termBySlug(int $taxonomyId, string $slug): ?array
     {
-        return $this->store->getJson(FeedIndexer::scopedSlugKey($taxonomyId, $slug));
+        return $this->store->getJson(FeedKey::termSlug($taxonomyId, $slug));
     }
 
     /**
@@ -67,10 +67,10 @@ final class FeedReader
     {
         $now = $this->now ?? time();
         $views = $order === self::ORDER_VIEWS;
-        $scope = self::scope($termId, $taxonomyId);
-        $key = ($views ? 'v' : 'l') . ":$scope";
+        $scope = FeedKey::scope($termId, $taxonomyId);
+        $key = $views ? FeedKey::mostViewed($scope) : FeedKey::latest($scope);
         $ids = $views ? $this->store->rangeTop($key, $offset, $limit) : $this->store->rangeNewest($key, $offset, $limit, $now);
-        return ['total' => $this->store->countBefore("l:$scope", $now), 'items' => $this->cards($ids, $now)];
+        return ['total' => $this->store->countBefore(FeedKey::latest($scope), $now), 'items' => $this->cards($ids, $now)];
     }
 
     /**
@@ -82,23 +82,17 @@ final class FeedReader
     public function highlighted(int $termId, int $limit, int $taxonomyId = 0): array
     {
         $now = $this->now ?? time();
-        $scope = self::scope($termId, $taxonomyId);
-        $items = $this->cards($this->store->rangeNewest("p:$scope", 0, 60, $now), $now);
+        $scope = FeedKey::scope($termId, $taxonomyId);
+        $items = $this->cards($this->store->rangeNewest(FeedKey::prioritized($scope), 0, 60, $now), $now);
         usort($items, static fn (array $a, array $b): int => (int)($a['_priority'] ?? 0) <=> (int)($b['_priority'] ?? 0));
         $items = array_slice($items, 0, $limit);
         if (count($items) < $limit) {
             $seen = array_map(static fn (array $c): int => (int)$c['id'], $items);
-            $fill = $this->cards($this->store->rangeNewest("l:$scope", 0, $limit + count($seen), $now), $now);
+            $fill = $this->cards($this->store->rangeNewest(FeedKey::latest($scope), 0, $limit + count($seen), $now), $now);
             $fill = array_filter($fill, static fn (array $c): bool => !in_array((int)$c['id'], $seen, true));
             $items = array_merge($items, array_slice(array_values($fill), 0, $limit - count($items)));
         }
         return $items;
-    }
-
-    # 12072026 A term id wins; term 0 means "every article of the taxonomy" (the `x` lists).
-    private static function scope(int $termId, int $taxonomyId): string
-    {
-        return $termId > 0 ? "t:$termId" : "x:$taxonomyId";
     }
 
     /**
@@ -107,14 +101,14 @@ final class FeedReader
      */
     private function cards(array $ids, int $now): array
     {
-        $cards = $ids ? $this->store->mgetJson(array_map(static fn (string $id): string => "card:$id", $ids)) : [];
+        $cards = $ids ? $this->store->mgetJson(array_map(FeedKey::card(...), $ids)) : [];
         return array_values(array_filter($cards, static fn (?array $c): bool => $c !== null && (int)$c['published_at'] < $now));
     }
 
     public function article(string $slug): ?array
     {
-        $id = $this->store->hget('artslug', $slug);
-        $row = $id !== null ? $this->store->getJson("art:$id") : null;
+        $id = $this->store->hget(FeedKey::ARTICLE_SLUGS, $slug);
+        $row = $id !== null ? $this->store->getJson(FeedKey::article($id)) : null;
         return $row && (int)$row['published_at'] < ($this->now ?? time()) ? $row : null;
     }
 }

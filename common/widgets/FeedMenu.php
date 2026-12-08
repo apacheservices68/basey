@@ -19,7 +19,7 @@ class FeedMenu extends Menu
 
     public function init(): void
     {
-        $row = FeedStore::app()->getJson('menu:' . $this->key);
+        $row = FeedStore::app()->getJson(\common\components\feed\FeedKey::menu($this->key));
         if ($row === null) {
             throw new InvalidConfigException('Menu not found in feed: ' . $this->key);
         }

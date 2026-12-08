@@ -83,8 +83,8 @@ final class FeedIndexer
     {
         $article = Article::findOne($id);
         $s = $this->store;
-        $oldKeys = $s->members("m:$id");
-        $old = $s->getJson("art:$id");
+        $oldKeys = $s->members(FeedKey::memberships($id));
+        $old = $s->getJson(FeedKey::article($id));
         $commands = [];
         $newKeys = [];
         $row = $card = null;
@@ -94,31 +94,33 @@ final class FeedIndexer
             $priority = $this->priorityOf($id);
             $row = $article->attributes + ['_terms' => $terms, '_primary' => $this->primaryTermId($terms), '_priority' => $priority];
             $card = array_intersect_key($row, array_flip(['id', 'slug', 'title', 'excerpt', 'thumbnail_base_url', 'thumbnail_path', 'published_at', 'views', 'author_name', '_primary', '_priority']));
-            $commands[] = $s->set("art:$id", $row);
-            $commands[] = $s->set("card:$id", $card);
-            $commands[] = ['HSET', [$s->key('artslug'), (string)$article->slug, (string)$id]];
+            $commands[] = $s->set(FeedKey::article($id), $row);
+            $commands[] = $s->set(FeedKey::card($id), $card);
+            $commands[] = ['HSET', [$s->key(FeedKey::ARTICLE_SLUGS), (string)$article->slug, (string)$id]];
             if ($old && ($old['slug'] ?? '') !== $article->slug) {
-                $commands[] = ['HDEL', [$s->key('artslug'), (string)$old['slug']]];
+                $commands[] = ['HDEL', [$s->key(FeedKey::ARTICLE_SLUGS), (string)$old['slug']]];
             }
             foreach ($terms as $t) {
-                $newKeys[] = ['l:t:' . $t['term_id'], (int)$article->published_at];
-                $newKeys[] = ['v:t:' . $t['term_id'], (int)$article->views];
-                $newKeys[] = ['l:x:' . $t['taxonomy_id'], (int)$article->published_at];
-                $newKeys[] = ['v:x:' . $t['taxonomy_id'], (int)$article->views];
+                $term = FeedKey::scope($t['term_id'], 0);
+                $taxonomy = FeedKey::scope(0, $t['taxonomy_id']);
+                $newKeys[] = [FeedKey::latest($term), (int)$article->published_at];
+                $newKeys[] = [FeedKey::mostViewed($term), (int)$article->views];
+                $newKeys[] = [FeedKey::latest($taxonomy), (int)$article->published_at];
+                $newKeys[] = [FeedKey::mostViewed($taxonomy), (int)$article->views];
                 # 12072026 Term priority blocks: tp<level>:t:<term> holds the articles set to that level inside that term (article_term.priority).
                 if ($t['priority'] > 0) {
-                    $newKeys[] = ['tp' . $t['priority'] . ':t:' . $t['term_id'], (int)$article->published_at];
+                    $newKeys[] = [FeedKey::termPriority($t['priority'], $t['term_id']), (int)$article->published_at];
                 }
                 # 12072026 Priority lists hold only articles with priority 1..3 (article_meta.priority).
                 if ($priority > 0) {
-                    $newKeys[] = ['p:t:' . $t['term_id'], (int)$article->published_at];
-                    $newKeys[] = ['p:x:' . $t['taxonomy_id'], (int)$article->published_at];
+                    $newKeys[] = [FeedKey::prioritized($term), (int)$article->published_at];
+                    $newKeys[] = [FeedKey::prioritized($taxonomy), (int)$article->published_at];
                 }
             }
         } else {
-            $commands[] = $s->del("art:$id", "card:$id");
+            $commands[] = $s->del(FeedKey::article($id), FeedKey::card($id));
             if ($old) {
-                $commands[] = ['HDEL', [$s->key('artslug'), (string)($old['slug'] ?? '')]];
+                $commands[] = ['HDEL', [$s->key(FeedKey::ARTICLE_SLUGS), (string)($old['slug'] ?? '')]];
             }
         }
 
@@ -129,19 +131,14 @@ final class FeedIndexer
         foreach ($newKeys as [$name, $score]) {
             $commands[] = ['ZADD', [$s->key($name), (string)$score, (string)$id]];
         }
-        $commands[] = $s->del("m:$id");
+        $commands[] = $s->del(FeedKey::memberships($id));
         if ($names) {
-            $commands[] = ['SADD', array_merge([$s->key("m:$id")], $names)];
+            $commands[] = ['SADD', array_merge([$s->key(FeedKey::memberships($id))], $names)];
         }
         $s->atomic($commands);
         foreach ($this->sinks as $sink) {
             $row !== null ? $sink->putArticle($id, $row, $card) : $sink->removeArticle($id);
         }
-    }
-
-    public static function arrangementKey(int $pageId, int $blockId, ?int $position = null): string
-    {
-        return "arr:$pageId:$blockId" . ($position === null ? '' : ":$position");
     }
 
     # 12082026 Marker key = the block is hand-arranged; one sorted set per position, score = display order.
@@ -152,33 +149,28 @@ final class FeedIndexer
         }
         [, $pageId, $blockId] = array_map('intval', $m);
         $s = $this->store;
-        $marker = self::arrangementKey($pageId, $blockId);
+        $marker = FeedKey::arrangement($pageId, $blockId);
         $commands = [$s->del($marker)];
         foreach ($s->getJson($marker)['positions'] ?? [] as $position) {
-            $commands[] = $s->del(self::arrangementKey($pageId, $blockId, (int)$position));
+            $commands[] = $s->del(FeedKey::arrangement($pageId, $blockId, (int)$position));
         }
         $layout = (new ArrangementRepository())->ofBlock($pageId, $blockId);
         if ($layout !== null) {
             $commands[] = $s->set($marker, ['positions' => array_keys($layout)]);
             foreach ($layout as $position => $ids) {
                 foreach ($ids as $order => $articleId) {
-                    $commands[] = ['ZADD', [$s->key(self::arrangementKey($pageId, $blockId, $position)), (string)($order + 1), (string)$articleId]];
+                    $commands[] = ['ZADD', [$s->key(FeedKey::arrangement($pageId, $blockId, $position)), (string)($order + 1), (string)$articleId]];
                 }
             }
         }
         $s->atomic($commands);
     }
 
-    public static function scopedSlugKey(int $taxonomyId, string $slug): string
-    {
-        return "termslug:$taxonomyId:$slug";
-    }
-
     # 12062026 Term: plain attributes (feed readers) and the nested shape the legacy page layer expects.
     public function syncTerm(int $id): void
     {
         $s = $this->store;
-        $old = $s->getJson("term:$id");
+        $old = $s->getJson(FeedKey::term($id));
         $term = Term::findOne($id);
         $live = $term && (int)$term->status === Term::TERM_STATUS_ACTIVE;
         # 12082026 Queued before the writes below: if they fail, the retry still sees the old keys and queues again.
@@ -189,8 +181,8 @@ final class FeedIndexer
         if ($old) {
             # 12072026 The scoped key (taxonomy + slug) is exclusive to this term; the legacy slug-only keys are shared by
             # same-slug terms of other taxonomies, so they are removed only while they still point at this term.
-            $commands[] = $s->del(self::scopedSlugKey((int)$old['taxonomy_id'], $old['slug']));
-            foreach (["termslug:{$old['slug']}", "termfullslug:{$old['slug']}"] as $legacy) {
+            $commands[] = $s->del(FeedKey::termSlug((int)$old['taxonomy_id'], $old['slug']));
+            foreach ([FeedKey::legacyTermSlug($old['slug']), FeedKey::termFullSlug($old['slug'])] as $legacy) {
                 (int)($s->getJson($legacy)['id'] ?? 0) === $id && $commands[] = $s->del($legacy);
             }
         }
@@ -200,14 +192,15 @@ final class FeedIndexer
             $children = Term::find()->where(['parent' => $term->id, 'status' => Term::TERM_STATUS_ACTIVE])->asArray()->all();
             $full['children'] = $children ?: null;
             $full['parent'] = function_exists('getParents') ? getParents(Term::class, $term->parent, 'parent') : [];
-            $commands[] = $s->set("term:$id", $plain);
-            $commands[] = $s->set("termslug:{$term->slug}", $plain);
+            $commands[] = $s->set(FeedKey::term($id), $plain);
+            $commands[] = $s->set(FeedKey::legacyTermSlug($term->slug), $plain);
             # 12072026 Slugs are unique per taxonomy only, so readers of one site look terms up by taxonomy + slug.
-            $commands[] = $s->set(self::scopedSlugKey((int)$term->taxonomy_id, $term->slug), $plain);
-            $commands[] = $s->set("termfull:$id", $full);
-            $commands[] = $s->set("termfullslug:{$term->slug}", $full);
+            $commands[] = $s->set(FeedKey::termSlug((int)$term->taxonomy_id, $term->slug), $plain);
+            $commands[] = $s->set(FeedKey::termFull($id), $full);
+            $commands[] = $s->set(FeedKey::termFullSlug($term->slug), $full);
         } else {
-            $commands[] = $s->del("term:$id", "termfull:$id", "l:t:$id", "v:t:$id");
+            $scope = FeedKey::scope($id, 0);
+            $commands[] = $s->del(FeedKey::term($id), FeedKey::termFull($id), FeedKey::latest($scope), FeedKey::mostViewed($scope));
         }
         $s->atomic($commands);
         foreach ($this->sinks as $sink) {
@@ -224,34 +217,34 @@ final class FeedIndexer
     private function outdatedArticles(int $termId, ?array $old, ?int $taxonomyId): array
     {
         if ($taxonomyId === null) {
-            return $this->store->rangeAll("l:t:$termId");
+            return $this->store->rangeAll(FeedKey::latest(FeedKey::scope($termId, 0)));
         }
         $query = (new Query())->select('a.id')->from('{{%article}} a')->innerJoin('{{%article_term}} at', 'at.article_id = a.id')
             ->where(['at.term_id' => $termId, 'a.status' => Article::STATUS_PUBLISHED]);
         $moved = $old && (int)$old['taxonomy_id'] !== $taxonomyId;
         # 12082026 A shorter list than MySQL means the term was hidden before; a rename costs one COUNT and queues nothing.
-        return $moved || $this->store->count("l:t:$termId") < (int)$query->count() ? $query->column() : [];
+        return $moved || $this->store->count(FeedKey::latest(FeedKey::scope($termId, 0))) < (int)$query->count() ? $query->column() : [];
     }
 
     # 12062026 Page: detail by id and slug + its block placement list. Inactive pages disappear from Redis.
     public function syncPage(int $id): void
     {
         $s = $this->store;
-        $old = $s->getJson("page:$id");
+        $old = $s->getJson(FeedKey::page($id));
         $page = DynamicPage::findOne($id);
         $commands = [];
         if ($old && isset($old['slug'])) {
-            $commands[] = $s->del("pageslug:{$old['slug']}");
+            $commands[] = $s->del(FeedKey::pageSlug($old['slug']));
         }
         if ($page && (int)$page->status === self::PAGE_ACTIVE) {
             $data = $page->toArray();
             $placement = DynamicPageBlock::find()->where(['page_id' => $id, 'status' => self::PAGE_BLOCK_ACTIVE])
                 ->orderBy(['block_order' => SORT_ASC])->asArray()->all();
-            $commands[] = $s->set("page:$id", $data);
-            $commands[] = $s->set("pageslug:{$page->slug}", $data);
-            $commands[] = $s->set("pageblocks:$id", ['rows' => array_map(static fn ($r) => ['region' => (int)$r['region'], 'block_id' => (int)$r['block_id']], $placement)]);
+            $commands[] = $s->set(FeedKey::page($id), $data);
+            $commands[] = $s->set(FeedKey::pageSlug($page->slug), $data);
+            $commands[] = $s->set(FeedKey::pageBlocks($id), ['rows' => array_map(static fn ($r) => ['region' => (int)$r['region'], 'block_id' => (int)$r['block_id']], $placement)]);
         } else {
-            $commands[] = $s->del("page:$id", "pageblocks:$id");
+            $commands[] = $s->del(FeedKey::page($id), FeedKey::pageBlocks($id));
         }
         $s->atomic($commands);
         $this->mirrorNotFound();
@@ -261,13 +254,13 @@ final class FeedIndexer
     public function syncMenu(string $key): void
     {
         $menu = WidgetMenu::findOne(['key' => $key, 'status' => WidgetMenu::STATUS_ACTIVE]);
-        $this->store->atomic([$menu ? $this->store->set("menu:$key", ['items' => json_decode((string)$menu->items, true) ?: []]) : $this->store->del("menu:$key")]);
+        $this->store->atomic([$menu ? $this->store->set(FeedKey::menu($key), ['items' => json_decode((string)$menu->items, true) ?: []]) : $this->store->del(FeedKey::menu($key))]);
     }
 
     public function syncBlock(int $id): void
     {
         $block = Block::findOne($id);
-        $this->store->atomic([$block ? $this->store->set("block:$id", $block->toArray()) : $this->store->del("block:$id")]);
+        $this->store->atomic([$block ? $this->store->set(FeedKey::block($id), $block->toArray()) : $this->store->del(FeedKey::block($id))]);
         $this->mirrorNotFound();
     }
 
@@ -302,7 +295,7 @@ final class FeedIndexer
 
     public function syncApps(): void
     {
-        $this->store->atomic([$this->store->set('apps', ['map' => AppRegistry::build()])]);
+        $this->store->atomic([$this->store->set(FeedKey::APPS, ['map' => AppRegistry::build()])]);
         # 12062026 The apps entry doubles as the "feed has been built" marker for every backend.
         foreach ($this->sinks as $sink) {
             $sink->markBuilt();
@@ -324,7 +317,7 @@ final class FeedIndexer
         if ($key === SwitchableErrorHandler::KEY) {
             StaticMirror::write(StaticMirror::DEBUG, (string)($row['value'] ?? '0'));
         }
-        $this->store->atomic([$row ? $this->store->set("ks:$key", ['value' => $row['value']]) : $this->store->del("ks:$key")]);
+        $this->store->atomic([$row ? $this->store->set(FeedKey::keyStorage($key), ['value' => $row['value']]) : $this->store->del(FeedKey::keyStorage($key))]);
     }
 
     /**

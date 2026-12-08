@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace common\components\feed;
+
+/**
+ * Names of the feed keys, shared by the writer and the readers. FeedStore adds the `<prefix>:feed:` part.
+ * Every name is described in docs/redis-flow.md.
+ *
+ * # 12082026 common/components/data/RedisCacheLayer still spells its own names; keep them equal.
+ *
+ * @author Banh Vinh <apacheservices68@gmail.com>
+ */
+final class FeedKey
+{
+    public const ARTICLE_SLUGS = 'artslug';
+    public const APPS = 'apps';
+
+    public static function article(int|string $id): string
+    {
+        return "art:$id";
+    }
+
+    public static function card(int|string $id): string
+    {
+        return "card:$id";
+    }
+
+    # 12082026 The lists an article is in, so a later sync can remove it from the ones it left.
+    public static function memberships(int $articleId): string
+    {
+        return "m:$articleId";
+    }
+
+    # 12082026 Scope of a list: a term wins, term 0 means the whole taxonomy.
+    public static function scope(int $termId, int $taxonomyId): string
+    {
+        return $termId > 0 ? "t:$termId" : "x:$taxonomyId";
+    }
+
+    public static function latest(string $scope): string
+    {
+        return "l:$scope";
+    }
+
+    public static function mostViewed(string $scope): string
+    {
+        return "v:$scope";
+    }
+
+    public static function prioritized(string $scope): string
+    {
+        return "p:$scope";
+    }
+
+    public static function termPriority(int $level, int $termId): string
+    {
+        return "tp$level:t:$termId";
+    }
+
+    public static function term(int|string $id): string
+    {
+        return "term:$id";
+    }
+
+    public static function termSlug(int $taxonomyId, string $slug): string
+    {
+        return "termslug:$taxonomyId:$slug";
+    }
+
+    # 12082026 Slug alone is not unique across taxonomies; kept for the legacy readers.
+    public static function legacyTermSlug(string $slug): string
+    {
+        return "termslug:$slug";
+    }
+
+    public static function termFull(int $id): string
+    {
+        return "termfull:$id";
+    }
+
+    public static function termFullSlug(string $slug): string
+    {
+        return "termfullslug:$slug";
+    }
+
+    public static function page(int $id): string
+    {
+        return "page:$id";
+    }
+
+    public static function pageSlug(string $slug): string
+    {
+        return "pageslug:$slug";
+    }
+
+    public static function pageBlocks(int $pageId): string
+    {
+        return "pageblocks:$pageId";
+    }
+
+    public static function block(int $id): string
+    {
+        return "block:$id";
+    }
+
+    public static function menu(string $key): string
+    {
+        return "menu:$key";
+    }
+
+    public static function keyStorage(string $key): string
+    {
+        return "ks:$key";
+    }
+
+    public static function arrangement(int $pageId, int $blockId, ?int $position = null): string
+    {
+        return "arr:$pageId:$blockId" . ($position === null ? '' : ":$position");
+    }
+}

@@ -170,6 +170,7 @@ docker compose exec redis redis-cli -n 2 --scan --pattern 'zyz:feed:l:*'
 
 | Việc | File |
 |---|---|
+| Đặt tên key (bên ghi và bên đọc dùng chung) | `common/components/feed/FeedKey.php` |
 | Ghi mọi key feed | `common/components/feed/FeedIndexer.php` |
 | Thao tác Redis, tiền tố key | `common/components/feed/FeedStore.php` |
 | Đọc cho API v2 | `common/components/feed/FeedReader.php` |

@@ -5,6 +5,7 @@ namespace tests\common\unit;
 use common\components\arrangement\ArrangementPreview;
 use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
+use common\components\feed\FeedKey;
 use common\components\feed\FeedStore;
 use template\desktop\family\blocks\family_hero\FamilyHero;
 use template\desktop\family\blocks\family_list\FamilyList;
@@ -86,10 +87,10 @@ class ArrangementTest extends ArticleFeedTest
         $job = self::PAGE . '-' . self::HERO;
         $this->save([self::HERO => [2 => [$this->id['fmtest-old'], $this->id['fmtest-hot']]]]);
         $indexer->syncArrangement($job);
-        $this->assertSame([2], $store->getJson(FeedIndexer::arrangementKey(self::PAGE, self::HERO))['positions']);
+        $this->assertSame([2], $store->getJson(FeedKey::arrangement(self::PAGE, self::HERO))['positions']);
         $this->assertSame(
             [(string)$this->id['fmtest-old'], (string)$this->id['fmtest-hot']],
-            $store->rangeAll(FeedIndexer::arrangementKey(self::PAGE, self::HERO, 2)),
+            $store->rangeAll(FeedKey::arrangement(self::PAGE, self::HERO, 2)),
         );
 
         $this->save([]);
