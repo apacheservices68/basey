@@ -38,9 +38,10 @@ class FeedControllerTest extends Unit
     public function testRebuildQueuesJobsButWritesNothing(): void
     {
         $this->controller('apps,key')->actionRebuild();
-        $kinds = array_map(static fn ($j) => $j->kind, $this->queue->jobs());
-        $this->assertContains('apps', $kinds);
-        $this->assertSame(['apps', 'key'], array_values(array_unique($kinds)));
+        $jobs = $this->queue->jobs();
+        $this->assertCount(1, $jobs, 'one first step, not one job per row');
+        $this->assertInstanceOf(\common\components\feed\RebuildBatchJob::class, $jobs[0]);
+        $this->assertSame(['apps', 'key'], $jobs[0]->kinds);
     }
 
     public function testFlushQueuesAFlushJob(): void

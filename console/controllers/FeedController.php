@@ -4,22 +4,13 @@ declare(strict_types=1);
 
 namespace console\controllers;
 
-use backend\modules\pb\models\pb\Block;
-use backend\modules\pb\models\pb\DynamicPage;
-use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
 use common\components\feed\FeedJob;
 use common\components\feed\FeedLane;
 use common\components\feed\FeedStore;
-use common\models\Article;
-use common\models\KeyStorageItem;
-use common\models\Term;
-use common\models\WidgetMenu;
+use common\components\feed\RebuildBatchJob;
 use yii\console\Controller;
 use yii\console\ExitCode;
-use yii\db\ActiveRecord;
-use yii\db\Expression;
-use yii\db\Query;
 use yii\helpers\Console;
 
 /**
@@ -38,27 +29,34 @@ class FeedController extends Controller
         return array_merge(parent::options($actionID), $actionID === 'rebuild' ? ['kinds'] : []);
     }
 
-    # 12062026 Enqueue a rebuild job for every row, e.g. after a bulk import or after deleteAll() (no model events).
+    # 12082026 Queues only the first step; the bulk worker walks the ids batch by batch (RebuildBatchJob).
     public function actionRebuild(): int
     {
-        $wanted = $this->kinds === 'all' ? FeedIndexer::KINDS : array_map('trim', explode(',', $this->kinds));
-        $total = 0;
-        foreach ($wanted as $kind) {
-            $ids = $this->ids($kind);
-            foreach ($ids as $id) {
-                $this->enqueue($kind, $id);
-            }
-            $total += count($ids);
-            $this->stdout(sprintf("%-8s %d jobs queued\n", $kind, count($ids)), Console::FG_GREEN);
-        }
-        $this->stdout("Total $total jobs. They run in the bulk lane: php console/yii rmb-bulk/listen\n");
+        $kinds = $this->wantedKinds();
+        FeedLane::Bulk->push(new RebuildBatchJob(['kinds' => $kinds]));
+        $this->stdout('Rebuild queued: ' . implode(', ', $kinds) . "\n", Console::FG_GREEN);
+        $this->stdout("It runs in the bulk lane: php console/yii rmb-bulk/listen\n");
         return ExitCode::OK;
+    }
+
+    /**
+     * @return string[]
+     * @throws \InvalidArgumentException on an unknown kind
+     */
+    private function wantedKinds(): array
+    {
+        $wanted = $this->kinds === 'all' ? FeedIndexer::KINDS : array_map('trim', explode(',', $this->kinds));
+        $unknown = array_diff($wanted, FeedIndexer::KINDS);
+        if ($unknown) {
+            throw new \InvalidArgumentException('Unknown kind: ' . implode(', ', $unknown));
+        }
+        return array_values($wanted);
     }
 
     # 12062026 Queue a job that deletes every feed key of this prefix (the worker runs it, then rebuild).
     public function actionFlush(): int
     {
-        $this->enqueue(FeedIndexer::KIND_FLUSH, 0);
+        FeedLane::Bulk->push(new FeedJob(['kind' => FeedIndexer::KIND_FLUSH, 'id' => 0]));
         $this->stdout("Flush job queued.\n");
         return ExitCode::OK;
     }
@@ -72,35 +70,5 @@ class FeedController extends Controller
         }
         $this->stdout(sprintf("%-12s %s\n", 'apps', $store->getJson('apps') ? 'yes' : 'no'));
         return ExitCode::OK;
-    }
-
-    private function enqueue(string $kind, string|int $id): void
-    {
-        FeedLane::Bulk->push(new FeedJob(['kind' => $kind, 'id' => $id]));
-    }
-
-    /**
-     * @return array<int,string|int>
-     */
-    private function ids(string $kind): array
-    {
-        return match ($kind) {
-            FeedIndexer::KIND_ARTICLE => $this->column(Article::find()->where(['status' => Article::STATUS_PUBLISHED])),
-            FeedIndexer::KIND_TERM => $this->column(Term::find()),
-            FeedIndexer::KIND_PAGE => $this->column(DynamicPage::find()),
-            FeedIndexer::KIND_BLOCK => $this->column(Block::find()),
-            FeedIndexer::KIND_KEY => KeyStorageItem::find()->select('key')->column(),
-            FeedIndexer::KIND_MENU => WidgetMenu::find()->select('key')->column(),
-            FeedIndexer::KIND_APPS => [0],
-            FeedIndexer::KIND_ARRANGEMENT => (new Query())->select(new Expression("CONCAT([[page_id]], '-', [[block_id]])"))->distinct()->from(ArrangementRepository::TABLE)->column(),
-            default => throw new \InvalidArgumentException("Unknown kind: $kind"),
-        };
-    }
-
-    private function column(\yii\db\ActiveQuery $query): array
-    {
-        /** @var ActiveRecord $class */
-        $class = $query->modelClass;
-        return $query->select($class::tableName() . '.id')->column();
     }
 }

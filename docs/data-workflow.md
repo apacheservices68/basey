@@ -89,6 +89,8 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 ```
 
 - `feed/rebuild` và `feed/flush` **chỉ đẩy job vào RabbitMQ**, worker mới là bên ghi.
+- `feed/rebuild` chỉ đẩy **một** `RebuildBatchJob`. Worker bulk lấy 500 id kế tiếp (`id > id cuối`), đẩy 500 job rồi tự đẩy bước sau,
+  nên queue chỉ chứa khoảng một lô và worker khởi động lại thì chạy tiếp từ lô đang dở.
 - Sau khi import hàng loạt hoặc `deleteAll()` (không phát sự kiện model) thì chạy `feed/rebuild`.
 - Seeder afamily (`family/seed`) lưu bài bằng model nên tự sinh job; có thể chạy thêm `feed/rebuild`.
 - Quản lý RabbitMQ: http://localhost:15672 (user/mật khẩu trong `docker-compose.yml`), vhost `media_hub`.
