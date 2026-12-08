@@ -121,6 +121,14 @@ final class FeedStore
     }
 
     /**
+     * @return string[] every member of a sorted set, lowest score first
+     */
+    public function rangeAll(string $name): array
+    {
+        return array_map('strval', $this->redis->executeCommand('ZRANGE', [$this->key($name), 0, -1]) ?: []);
+    }
+
+    /**
      * @return string[]
      */
     public function members(string $name): array

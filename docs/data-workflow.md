@@ -47,6 +47,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 | `term` | id term | `term:{id}`, `termslug:{taxonomy}:{slug}`, `termslug:{slug}` (dạng cũ), `termfull:{id}`, `termfullslug:{slug}` (có children và chuỗi parent) |
 | `page` | id page | `page:{id}`, `pageslug:{slug}`, `pageblocks:{id}` (vị trí block). Đổi vị trí block cũng dựng lại page. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `block` | id block | `block:{id}`. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
+| `arrangement` | `{page}-{block}` | `arr:{page}:{block}` và `arr:{page}:{block}:{nb}` (xếp trang) |
 | `menu` | key menu | `menu:{key}` (items của widget menu, đọc bởi `FeedMenu`) |
 | `apps` | 0 | `apps` (bảng domain → app slug, từ `AppRegistry`) |
 | `key` | tên key | `ks:{key}`. Riêng `frontend.debug` ghi thêm file `storage/feed/debug.flag` (xem mục 10) |
@@ -153,7 +154,7 @@ không ai gọi.
 - Không có failover: provider được chọn là nguồn duy nhất; chưa build hoặc lỗi thì hiện trang 404 (mục 10).
 - Header `X-Data-Provider` cho biết provider đang dùng. S3 không hỗ trợ "xem nhiều" (trả bài mới nhất).
 - Job `flush` không bao giờ retry.
-- Test: `LayoutProviderTest`, `S3ArticleFeedTest`, `ElasticArticleFeedTest` (bỏ qua nếu S3/ES không chạy).
+- Test: `LayoutProviderTest`. `S3ArticleFeedTest` và `ElasticArticleFeedTest` đang được comment cùng với hai service (08/12/2026); bật lại thì bỏ comment cả test.
 
 ## 10. Trang chỉ chạy bằng provider đã chọn, và trang 404
 

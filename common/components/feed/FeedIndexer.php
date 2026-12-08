@@ -8,6 +8,7 @@ use backend\modules\pb\models\pb\Block;
 use backend\modules\pb\models\pb\DynamicPage;
 use backend\modules\pb\models\pb\DynamicPageBlock;
 use common\components\app\AppRegistry;
+use common\components\arrangement\ArrangementRepository;
 use common\components\feed\sinks\FeedSink;
 use common\components\feed\sinks\FeedSinks;
 use common\models\Article;
@@ -35,12 +36,14 @@ final class FeedIndexer
     public const KIND_APPS = 'apps';
     public const KIND_KEY = 'key';
     public const KIND_MENU = 'menu';
+    # 12082026 Hand-made placement of one block on one page, id = "{pageId}-{blockId}".
+    public const KIND_ARRANGEMENT = 'arrangement';
     # 12072026 A page-builder page named "{app}-404-page" is that app's 404 page (served as plain HTML, see mirrorNotFound).
     public const NOT_FOUND_SUFFIX = '-404-page';
     private const NOT_FOUND_BLOCK_TYPES = ['family_html', 'raw_html', 'html'];
     public const KIND_FLUSH = 'flush';
 
-    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU];
+    public const KINDS = [self::KIND_ARTICLE, self::KIND_TERM, self::KIND_PAGE, self::KIND_BLOCK, self::KIND_APPS, self::KIND_KEY, self::KIND_MENU, self::KIND_ARRANGEMENT];
 
     private const PAGE_ACTIVE = 1;
     private const PAGE_BLOCK_ACTIVE = 1;
@@ -67,11 +70,12 @@ final class FeedIndexer
             self::KIND_APPS => $this->syncApps(),
             self::KIND_KEY => $this->syncKey((string)$id),
             self::KIND_MENU => $this->syncMenu((string)$id),
+            self::KIND_ARRANGEMENT => $this->syncArrangement((string)$id),
             self::KIND_FLUSH => $this->flush(),
             default => throw new \InvalidArgumentException("Unknown feed kind: $kind"),
         };
         # 12062026 The domain map only changes with terms, pages, blocks, menus, apps and keys; saving an article never does.
-        $kind === self::KIND_ARTICLE || AppRegistry::rebuild();
+        in_array($kind, [self::KIND_ARTICLE, self::KIND_ARRANGEMENT], true) || AppRegistry::rebuild();
     }
 
     # 12062026 Article: card + full json, slug map, and membership in every term/taxonomy list.
@@ -133,6 +137,36 @@ final class FeedIndexer
         foreach ($this->sinks as $sink) {
             $row !== null ? $sink->putArticle($id, $row, $card) : $sink->removeArticle($id);
         }
+    }
+
+    public static function arrangementKey(int $pageId, int $blockId, ?int $position = null): string
+    {
+        return "arr:$pageId:$blockId" . ($position === null ? '' : ":$position");
+    }
+
+    # 12082026 Marker key = the block is hand-arranged; one sorted set per position, score = display order.
+    public function syncArrangement(string $id): void
+    {
+        if (preg_match('/^(\d+)-(\d+)$/', $id, $m) !== 1) {
+            throw new \InvalidArgumentException("Bad arrangement id: $id");
+        }
+        [, $pageId, $blockId] = array_map('intval', $m);
+        $s = $this->store;
+        $marker = self::arrangementKey($pageId, $blockId);
+        $commands = [$s->del($marker)];
+        foreach ($s->getJson($marker)['positions'] ?? [] as $position) {
+            $commands[] = $s->del(self::arrangementKey($pageId, $blockId, (int)$position));
+        }
+        $layout = (new ArrangementRepository())->ofBlock($pageId, $blockId);
+        if ($layout !== null) {
+            $commands[] = $s->set($marker, ['positions' => array_keys($layout)]);
+            foreach ($layout as $position => $ids) {
+                foreach ($ids as $order => $articleId) {
+                    $commands[] = ['ZADD', [$s->key(self::arrangementKey($pageId, $blockId, $position)), (string)($order + 1), (string)$articleId]];
+                }
+            }
+        }
+        $s->atomic($commands);
     }
 
     public static function scopedSlugKey(int $taxonomyId, string $slug): string

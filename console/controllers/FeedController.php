@@ -6,6 +6,7 @@ namespace console\controllers;
 
 use backend\modules\pb\models\pb\Block;
 use backend\modules\pb\models\pb\DynamicPage;
+use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
 use common\components\feed\FeedJob;
 use common\components\feed\FeedStore;
@@ -16,6 +17,8 @@ use common\models\WidgetMenu;
 use yii\console\Controller;
 use yii\console\ExitCode;
 use yii\db\ActiveRecord;
+use yii\db\Expression;
+use yii\db\Query;
 use yii\helpers\Console;
 
 /**
@@ -26,7 +29,7 @@ use yii\helpers\Console;
  */
 class FeedController extends Controller
 {
-    /** @var string comma separated kinds to rebuild: article,term,page,block,apps,key or all */
+    /** @var string comma separated kinds to rebuild: article,term,page,block,apps,key,menu,arrangement or all */
     public $kinds = 'all';
 
     public function options($actionID): array
@@ -63,7 +66,7 @@ class FeedController extends Controller
     public function actionStatus(): int
     {
         $store = FeedStore::app();
-        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage', 'menu:*' => 'menus'] as $pattern => $label) {
+        foreach (['art:*' => 'articles', 'card:*' => 'cards', 'l:t:*' => 'term lists', 'term:*' => 'terms', 'page:*' => 'pages', 'block:*' => 'blocks', 'ks:*' => 'key storage', 'menu:*' => 'menus', 'arr:*' => 'arrangement'] as $pattern => $label) {
             $this->stdout(sprintf("%-12s %d\n", $label, $store->countKeys($pattern)));
         }
         $this->stdout(sprintf("%-12s %s\n", 'apps', $store->getJson('apps') ? 'yes' : 'no'));
@@ -88,6 +91,7 @@ class FeedController extends Controller
             FeedIndexer::KIND_KEY => KeyStorageItem::find()->select('key')->column(),
             FeedIndexer::KIND_MENU => WidgetMenu::find()->select('key')->column(),
             FeedIndexer::KIND_APPS => [0],
+            FeedIndexer::KIND_ARRANGEMENT => (new Query())->select(new Expression("CONCAT([[page_id]], '-', [[block_id]])"))->distinct()->from(ArrangementRepository::TABLE)->column(),
             default => throw new \InvalidArgumentException("Unknown kind: $kind"),
         };
     }

@@ -49,6 +49,7 @@ class SchemaKeysTest extends Unit
             'term' => ['uq_term_taxonomy_slug', 'idx_term_taxonomy_status'],
             'menu_item' => ['idx_menu_item_menu_parent_status'],
             'user_token' => ['idx_user_token_user'],
+            'page_arrangement' => ['uq_page_arrangement_page_block_article', 'uq_page_arrangement_page_block_position_order', 'idx_page_arrangement_block_id', 'idx_page_arrangement_article_id'],
         ];
         foreach ($want as $table => $names) {
             $have = array_column($this->all("SELECT DISTINCT INDEX_NAME n FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'zyz_$table'"), 'n');

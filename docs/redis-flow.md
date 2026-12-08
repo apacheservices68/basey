@@ -94,6 +94,16 @@ Lưu ý:
 
 Các trường của `card`: `id`, `slug`, `title`, `excerpt`, `thumbnail_base_url`, `thumbnail_path`, `published_at`, `views`, `author_name`, `_primary` (id term gốc), `_priority` (0 đến 3).
 
+## Xếp trang (bài do biên tập viên chọn)
+
+| Key | Kiểu | Nội dung |
+|---|---|---|
+| `arr:{page}:{block}` | string (JSON) | `{"positions":[1,2]}`. **Có key này = block đang được xếp tay** trên trang đó; không có = tự động |
+| `arr:{page}:{block}:{nb}` | sorted set | Id bài của nhóm "nổi bật {nb}", score = thứ tự hiển thị (đọc từ thấp đến cao) |
+
+`{page}`, `{block}` là id của page và block trong page builder. Block được mở khóa nhưng chưa có bài nào chỉ có key đầu, với `positions` rỗng.
+Bài chưa tới giờ đăng, bị gỡ hoặc bị xóa được lọc lúc đọc. Cách dùng: `docs/xep-trang.md`.
+
 ## 5. Term, page, block, cấu hình
 
 | Key | Nội dung |
