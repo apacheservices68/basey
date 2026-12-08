@@ -11,8 +11,8 @@ Chi tiết vận hành worker, job và provider xem `docs/data-workflow.md`.
 ```
 Lưu bài / term / page / block / menu / key ở backend
   -> FeedSyncBehavior -> FeedPublisher::push(kind, id)
-  -> RabbitMQ, queue feed_queue
-  -> service worker, tiến trình feed (rmb/listen) -> FeedJob
+  -> RabbitMQ: feed_queue (bài) | feed_queue_layout (bố cục) | feed_queue_bulk (rebuild, import)
+  -> service worker, tiến trình feed | feed-layout | feed-bulk -> FeedJob (khóa theo kind:id)
   -> FeedIndexer: đọc lại từ MySQL, ghi Redis DB 2 trong MULTI/EXEC
 ```
 
@@ -119,6 +119,8 @@ Bài chưa tới giờ đăng, bị gỡ hoặc bị xóa được lọc lúc đ
 | `menu:{key}` | `{"items":[...]}`, ví dụ `menu:frontend.vi.afamily` |
 | `ks:{key}` | `{"value":...}`: Key-Value Storage ở backend, ví dụ `ks:frontend.debug` |
 | `apps` | `{"map":{...}}`: bản đồ domain → app |
+
+Ngoài ra, trong DB 2 có `zyz:lock:{kind}:{id}` (string, tự hết hạn sau 5 phút): khóa của job đang chạy, không thuộc `zyz:feed:` nên `flush` không xóa.
 
 ## 6. Đếm lượt xem (DB 3)
 

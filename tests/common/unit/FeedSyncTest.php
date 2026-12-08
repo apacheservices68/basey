@@ -113,7 +113,7 @@ class FeedSyncTest extends Unit
     {
         FeedPublisher::push('article', 7);
         FeedPublisher::push('article', 7);
-        FeedPublisher::push('page', 3);
+        FeedPublisher::push('article', 8);
         $this->assertCount(0, $this->queue->jobs(), 'nothing is sent before COMMIT');
         $this->commit();
         $this->assertCount(2, $this->queue->jobs());

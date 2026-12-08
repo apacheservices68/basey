@@ -19,7 +19,7 @@ class FeedControllerTest extends Unit
 
     protected function _before(): void
     {
-        $this->queue = Yii::$app->get('rmb');
+        $this->queue = Yii::$app->get('rmbBulk');
         $this->queue->clear();
     }
 

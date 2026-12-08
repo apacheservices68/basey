@@ -19,7 +19,7 @@ class FeedJob extends BaseObject implements RetryableJobInterface
 
     public function execute($queue): void
     {
-        FeedIndexer::app()->sync($this->kind, $this->id);
+        FeedLock::app()->run("{$this->kind}:{$this->id}", fn () => FeedIndexer::app()->sync($this->kind, $this->id));
     }
 
     public function getTtr(): int

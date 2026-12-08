@@ -8,14 +8,14 @@ use Yii;
 use yii\db\Connection;
 
 /**
- * Queues FeedJobs on RabbitMQ (component `rmb`). Inside a DB transaction the push waits for COMMIT,
+ * Queues FeedJobs on RabbitMQ (the queue is chosen by FeedLane). Inside a DB transaction the push waits for COMMIT,
  * so the worker never reads rows that are not visible yet; a rollback drops the pending jobs.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
 final class FeedPublisher
 {
-    /** @var array<string,array{0:string,1:string|int}> */
+    /** @var array<string,array{0:string,1:string|int,2:FeedLane}> */
     private static array $pending = [];
     private static bool $hooked = false;
 
@@ -23,7 +23,7 @@ final class FeedPublisher
     {
         $db = Yii::$app->db;
         # 12062026 Same entity saved twice in one request/transaction is one job.
-        self::$pending["$kind:$id"] = [$kind, $id];
+        self::$pending["$kind:$id"] = [$kind, $id, FeedLane::for($kind)];
         if ($db->getTransaction()?->getIsActive()) {
             self::hook($db);
             return;
@@ -35,8 +35,8 @@ final class FeedPublisher
     {
         $jobs = self::$pending;
         self::$pending = [];
-        foreach ($jobs as [$kind, $id]) {
-            Yii::$app->get('rmb')->push(new FeedJob(['kind' => $kind, 'id' => $id]));
+        foreach ($jobs as [$kind, $id, $lane]) {
+            $lane->push(new FeedJob(['kind' => $kind, 'id' => $id]));
         }
         # 12062026 Refresh the domain map cache file now, unless the batch is only articles (they never change the map).
         array_filter($jobs, static fn ($j) => !in_array($j[0], [FeedIndexer::KIND_ARTICLE, FeedIndexer::KIND_ARRANGEMENT], true)) && \common\components\app\AppRegistry::rebuild();

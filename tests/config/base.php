@@ -2,6 +2,11 @@
 /**
  * Application configuration shared by all applications and test types
  */
+# 12062026 AMQP-only options of the production queue are not properties of the recording double.
+$recordingQueue = ['class' => \tests\common\_support\RecordingQueue::class] + array_fill_keys(
+    ['as log', 'port', 'user', 'host', 'password', 'vhost', 'queueName', 'exchangeName', 'driver'],
+    new \yii\helpers\UnsetArrayValue(),
+);
 $config = [
     'components' => [
         'db' => [
@@ -44,18 +49,9 @@ $config = [
             'port' => env('REDIS_PORT'),
             'database' => 14,
         ],
-        'rmb' => [
-            'class' => \tests\common\_support\RecordingQueue::class,
-            # 12062026 AMQP-only options of the production queue are not properties of the recording double.
-            'as log' => new \yii\helpers\UnsetArrayValue(),
-            'port' => new \yii\helpers\UnsetArrayValue(),
-            'user' => new \yii\helpers\UnsetArrayValue(),
-            'host' => new \yii\helpers\UnsetArrayValue(),
-            'password' => new \yii\helpers\UnsetArrayValue(),
-            'vhost' => new \yii\helpers\UnsetArrayValue(),
-            'queueName' => new \yii\helpers\UnsetArrayValue(),
-            'driver' => new \yii\helpers\UnsetArrayValue(),
-        ],
+        'rmb' => $recordingQueue,
+        'rmbLayout' => $recordingQueue,
+        'rmbBulk' => $recordingQueue,
     ],
 ];
 return $config;

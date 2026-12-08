@@ -17,7 +17,7 @@ supervisor.rpcinterface_factory=supervisor.rpcinterface:make_main_rpcinterface
 [supervisorctl]
 serverurl=unix:///tmp/supervisor.sock
 
-# 12082026 Feed consumer (queue QUEUE_NAME). Raise numprocs to run more consumers.
+# 12082026 Feed, editor lane: articles (queue QUEUE_NAME). Raise numprocs to run more consumers.
 [program:feed]
 command=php console/yii rmb/listen --verbose=1
 directory=/app
@@ -25,6 +25,36 @@ process_name=%(program_name)s_%(process_num)02d
 numprocs=1
 autorestart=true
 # 12082026 Keep retrying while RabbitMQ, Redis or MySQL are still booting.
+startsecs=5
+startretries=60
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+
+# 12082026 Feed, layout lane: page, block, term, menu, key, apps, arrangement (queue QUEUE_NAME_layout).
+[program:feed-layout]
+command=php console/yii rmb-layout/listen --verbose=1
+directory=/app
+process_name=%(program_name)s_%(process_num)02d
+numprocs=1
+autorestart=true
+startsecs=5
+startretries=60
+stopasgroup=true
+killasgroup=true
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+
+# 12082026 Feed, bulk lane: rebuild, flush, imports (queue QUEUE_NAME_bulk). Keep 1: a flush must finish before the rebuild.
+[program:feed-bulk]
+command=php console/yii rmb-bulk/listen --verbose=1
+directory=/app
+process_name=%(program_name)s_%(process_num)02d
+numprocs=1
+autorestart=true
 startsecs=5
 startretries=60
 stopasgroup=true

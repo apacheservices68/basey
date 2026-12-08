@@ -2,13 +2,32 @@
 
 use yii\log\FileTarget;
 
+# 12082026 Every lane needs its own direct exchange: queues sharing one would each receive every message.
+$feedQueue = static fn (string $lane = ''): array => [
+    'class'         => \yii\queue\amqp_interop\Queue::class,
+    'port'          => getenv('QUEUE_PORT'),
+    'user'          => getenv('QUEUE_USER'),
+    'host'          => getenv('QUEUE_HOST'),
+    'password'      => getenv('QUEUE_AUTH'),
+    'vhost'         => getenv('QUEUE_VHOST'),
+    'queueName'     => getenv('QUEUE_NAME') . $lane,
+    # 12082026 The first lane keeps the default exchange, so jobs already waiting in it are not lost.
+    'exchangeName'  => $lane === '' ? 'exchange' : getenv('QUEUE_NAME') . $lane,
+    'strictJobType' => false,
+    'serializer'    => \yii\queue\serializers\JsonSerializer::class,
+    'driver'        => \yii\queue\amqp_interop\Queue::ENQUEUE_AMQP_LIB,
+    'as log'        => \yii\queue\LogBehavior::class,
+    'ttr'           => 5 * 60, // Max time for anything job handling
+    'attempts'      => 5, // Max number of attempts (FeedJob decides retries itself)
+];
+
 $config = [
     'name'           => 'Zyz 2.0',
     'vendorPath'     => __DIR__ . '/../../packages',
     'extensions'     => require(__DIR__ . '/../../packages/yiisoft/extensions.php'),
     'sourceLanguage' => 'vi',
     'language'       => 'vi',
-    'bootstrap'      => ['log', 'queue', 'rmb',],
+    'bootstrap'      => ['log', 'queue', 'rmb', 'rmbLayout', 'rmbBulk'],
 //    'bootstrap'      => ['log', 'queue', 'rmb',\zyz_external\counter\config\Bootstrap::class],
     'aliases'        => [
         '@bower'     => '@packages/bower-asset',
@@ -240,22 +259,10 @@ $config = [
             'as log'   => \yii\queue\LogBehavior::class,
             // Other driver options
         ],
-        'rmb'                => [
-            'class'         => \yii\queue\amqp_interop\Queue::class,
-            'port'          => getenv('QUEUE_PORT'),
-            'user'          => getenv('QUEUE_USER'),
-            'host'          => getenv('QUEUE_HOST'),
-            'password'      => getenv('QUEUE_AUTH'),
-            'vhost'         => getenv('QUEUE_VHOST'),
-            'queueName'     => getenv('QUEUE_NAME'),
-            'strictJobType' => false,
-            'serializer'    => \yii\queue\serializers\JsonSerializer::class,
-            'driver'        => \yii\queue\amqp_interop\Queue::ENQUEUE_AMQP_LIB,
-            'as log'        => \yii\queue\LogBehavior::class,
-            'ttr'           => 5 * 60, // Max time for anything job handling
-            'attempts'      => 5, // Max number of attempts (FeedJob decides retries itself)
-            // Other driver options
-        ],
+        # 12082026 The feed lanes (common\components\feed\FeedLane).
+        'rmb'                => $feedQueue(),
+        'rmbLayout'          => $feedQueue('_layout'),
+        'rmbBulk'            => $feedQueue('_bulk'),
     ],
     'params'         => [
         'adminEmail'       => env('ADMIN_EMAIL'),

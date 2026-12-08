@@ -1,6 +1,6 @@
 # Workflow dữ liệu: MySQL → RabbitMQ → Worker → Redis → Frontend
 
-Cập nhật 12/07/2026. Tác giả: Banh Vinh <apacheservices68@gmail.com>
+Cập nhật 08/12/2026. Tác giả: Banh Vinh <apacheservices68@gmail.com>
 
 Dữ liệu hiển thị ngoài frontend (bài viết, term, page, block, danh sách app/domain, key storage) được đọc từ
 **Redis** (`DATA_DRIVER=redis`). Redis chỉ được **ghi bởi worker**, worker nhận lệnh qua **RabbitMQ**.
@@ -19,13 +19,13 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
         │  - trong transaction thì chờ COMMIT mới gửi (rollback thì bỏ)
         │  - cùng (kind,id) trong một lần chỉ gửi 1 job
         ▼
- RabbitMQ  (component `rmb`, vhost media_hub, queue feed_queue)
+ RabbitMQ  (vhost media_hub, 3 queue theo độ gấp – FeedLane, xem mục 2.1)
         │
         ▼
- Worker  = docker compose service `worker` (supervisord, program `feed`)  →  php console/yii rmb/listen
+ Worker  = docker compose service `worker` (supervisord: `feed`, `feed-layout`, `feed-bulk`)
         │
         ▼
- FeedJob::execute()                                           common/components/feed/FeedJob.php
+ FeedJob::execute()  – khóa theo kind:id (FeedLock)           common/components/feed/FeedJob.php
         │
         ▼
  FeedIndexer::sync(kind, id)  – dựng lại thực thể từ MySQL    common/components/feed/FeedIndexer.php
@@ -57,6 +57,18 @@ Mọi `sync*` đều idempotent (tính lại cả thực thể), nên job chạy
 Bài xóa, chưa xuất bản hay hết hạn sẽ bị gỡ khỏi mọi list nhờ set `m:{id}`.
 Bài có `published_at` trong tương lai vẫn nằm trong list, được lọc lúc đọc (`score < now`).
 
+### 2.1 Ba làn (queue)
+
+| Làn (component) | Queue | Job | Tiến trình |
+|---|---|---|---|
+| `rmb` | `QUEUE_NAME` | `article` do biên tập viên lưu | `feed` (`rmb/listen`) |
+| `rmbLayout` | `QUEUE_NAME_layout` | `page`, `block`, `term`, `menu`, `key`, `apps`, `arrangement` | `feed-layout` (`rmb-layout/listen`) |
+| `rmbBulk` | `QUEUE_NAME_bulk` | `feed/rebuild`, `flush`, mọi job do tiến trình console đẩy (import, seeder, `hit-flush`, job bài do worker sinh ra khi term đổi) | `feed-bulk` (`rmb-bulk/listen`) |
+
+- Chọn làn ở `common/components/feed/FeedLane.php`. Console vào làn bulk nhờ `params['feed.bulk']` trong `console/config/console.php`.
+- Hai làn có thể cùng xử lý một bài, nên `FeedJob` giữ khóa `<DATA_PREFIX>:lock:{kind}:{id}` trong lúc chạy. Bận quá 30 giây thì job được thử lại.
+- `feed-bulk` giữ `numprocs=1`: `flush` phải xong trước khi các job rebuild chạy.
+
 ## 3. Cách đọc
 
 - `RedisCacheLayer` (`common/components/data/RedisCacheLayer.php`) kế thừa `DbLayer`, chỉ ghi đè các hàm
@@ -81,8 +93,8 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 - Seeder afamily (`family/seed`) lưu bài bằng model nên tự sinh job; có thể chạy thêm `feed/rebuild`.
 - Quản lý RabbitMQ: http://localhost:15672 (user/mật khẩu trong `docker-compose.yml`), vhost `media_hub`.
 - Tốc độ tham khảo: khoảng 30 job/giây trên một worker. 614 job (toàn bộ dữ liệu dev) xong trong vài chục giây.
-  Chạy nhiều consumer: tăng `numprocs` của `[program:feed]` trong file cấu hình supervisor rồi `docker compose restart worker`.
-- Service `worker` chạy `supervisord` với 3 tiến trình: `feed` (queue `QUEUE_NAME`), `hit` (queue `HIT_QUEUE`), `hit-flush` (không dùng queue).
+  Chạy nhiều consumer: tăng `numprocs` của `[program:feed]` hoặc `[program:feed-layout]` trong file cấu hình supervisor rồi `docker compose restart worker`.
+- Service `worker` chạy `supervisord` với 5 tiến trình: `feed`, `feed-layout`, `feed-bulk` (mục 2.1), `hit` (queue `HIT_QUEUE`), `hit-flush` (không dùng queue).
   Xem trạng thái: `docker compose exec worker supervisorctl status`.
   Khởi động lại một tiến trình (ví dụ sau khi sửa code): `docker compose exec worker supervisorctl restart feed:*`.
 - Cấu hình mẫu: `docker/supervisor/supervisord.conf.dist`, được map vào `/etc/supervisord.conf` trong container. Muốn sửa riêng trên máy:

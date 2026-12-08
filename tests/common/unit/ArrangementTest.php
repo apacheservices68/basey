@@ -30,7 +30,7 @@ class ArrangementTest extends ArticleFeedTest
     {
         $this->repository = new ArrangementRepository();
         FeedStore::app()->flush();
-        Yii::$app->get('rmb')->messages = [];
+        Yii::$app->get('rmbLayout')->messages = [];
     }
 
     protected function _after(): void
@@ -45,11 +45,11 @@ class ArrangementTest extends ArticleFeedTest
         $layout = [1 => [$this->id['fmtest-b']], 2 => [$this->id['fmtest-old'], $this->id['fmtest-hot']]];
         $this->save([self::HERO => $layout]);
         $this->assertSame($layout, $this->repository->ofBlock(self::PAGE, self::HERO));
-        $this->assertSame([self::PAGE . '-' . self::HERO], array_map(static fn ($j) => $j->id, Yii::$app->get('rmb')->jobs()));
+        $this->assertSame([self::PAGE . '-' . self::HERO], array_map(static fn ($j) => $j->id, Yii::$app->get('rmbLayout')->jobs()));
 
-        Yii::$app->get('rmb')->messages = [];
+        Yii::$app->get('rmbLayout')->messages = [];
         $this->save([self::HERO => $layout]);
-        $this->assertSame([], Yii::$app->get('rmb')->jobs());
+        $this->assertSame([], Yii::$app->get('rmbLayout')->jobs());
     }
 
     public function testUnlockedEmptyBlockIsRememberedAndLockingRemovesIt(): void

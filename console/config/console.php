@@ -3,6 +3,8 @@ return [
     'id' => 'console',
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'console\controllers',
+    # 12082026 Whatever a console process publishes (import, seeder, hit flush) waits in the bulk lane.
+    'params' => ['feed.bulk' => true],
     'components' => [
         # 12062026 Models with CacheInvalidateBehavior flush the frontend cache, so console needs the same component as backend.
         'frontendCache' => require Yii::getAlias('@frontend/config/_cache.php'),

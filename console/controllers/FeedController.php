@@ -9,6 +9,7 @@ use backend\modules\pb\models\pb\DynamicPage;
 use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
 use common\components\feed\FeedJob;
+use common\components\feed\FeedLane;
 use common\components\feed\FeedStore;
 use common\models\Article;
 use common\models\KeyStorageItem;
@@ -23,7 +24,7 @@ use yii\helpers\Console;
 
 /**
  * Operate the Redis read model. Every write goes through RabbitMQ: these commands only enqueue FeedJobs,
- * the worker (`rmb/listen`) does the actual indexing.
+ * the bulk worker (`rmb-bulk/listen`) does the actual indexing.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
@@ -50,7 +51,7 @@ class FeedController extends Controller
             $total += count($ids);
             $this->stdout(sprintf("%-8s %d jobs queued\n", $kind, count($ids)), Console::FG_GREEN);
         }
-        $this->stdout("Total $total jobs. Start the worker: php console/yii rmb/listen\n");
+        $this->stdout("Total $total jobs. They run in the bulk lane: php console/yii rmb-bulk/listen\n");
         return ExitCode::OK;
     }
 
@@ -75,7 +76,7 @@ class FeedController extends Controller
 
     private function enqueue(string $kind, string|int $id): void
     {
-        \Yii::$app->get('rmb')->push(new FeedJob(['kind' => $kind, 'id' => $id]));
+        FeedLane::Bulk->push(new FeedJob(['kind' => $kind, 'id' => $id]));
     }
 
     /**
