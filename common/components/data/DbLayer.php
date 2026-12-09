@@ -46,6 +46,9 @@ use backend\modules\pb\models\pb\DynamicPageBlock;
 
 class DbLayer extends DataLayer
 {
+    # 12092026 V2 article reads live beside the V1 methods.
+    use ArticleReadV2;
+
     const OBJECT_STATUS_PUBLISHED = 1;
     const TERM_STATUS_ACTIVE = 1;
     const PAGE_DEFAULT = 0;

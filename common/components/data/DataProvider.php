@@ -22,6 +22,10 @@ class DataProvider extends Component
 
     const ARTICLE_KEY_HOME_LIST = '';
 
+    # 12092026 Orders accepted by getListByTermV2.
+    const ORDER_LATEST = 'latest';
+    const ORDER_VIEWS = 'views';
+
     public $prefix = '';
     public $method = 'none'; // 'redis' or 'db' or 'none'
     public $servers = [
@@ -810,6 +814,47 @@ class DataProvider extends Component
     public function getTermBySlug($slug)
     {
         return $this->dataLayer->getTermDetail($slug, 'slug');
+    }
+
+    # 12092026 V2 article reads for page blocks (MySQL: ArticleReadV2, Redis: RedisArticleReadV2).
+    public function getListByTermV2(int $taxonomyId, int $termId, int $limit, int $offset = 0, string $order = self::ORDER_LATEST): array
+    {
+        return $this->dataLayer->getListByTermV2($taxonomyId, $termId, $limit, $offset, $order);
+    }
+
+    public function getListByPriorV2(int $taxonomyId, int $termId, int $limit): array
+    {
+        return $this->dataLayer->getListByPriorV2($taxonomyId, $termId, $limit);
+    }
+
+    public function countByTermV2(int $taxonomyId, int $termId): int
+    {
+        return $this->dataLayer->countByTermV2($taxonomyId, $termId);
+    }
+
+    public function getTermByIdV2(int $taxonomyId, int $id): ?array
+    {
+        return $this->dataLayer->getTermByIdV2($taxonomyId, $id);
+    }
+
+    public function getObjectDetailBySlugV2(string $slug): ?array
+    {
+        return $this->dataLayer->getObjectDetailBySlugV2($slug);
+    }
+
+    public function getPrimaryTermIdV2(int $articleId): int
+    {
+        return $this->dataLayer->getPrimaryTermIdV2($articleId);
+    }
+
+    public function getArrangementV2(int $pageId, int $blockId): ?array
+    {
+        return $this->dataLayer->getArrangementV2($pageId, $blockId);
+    }
+
+    public function getMenuItemsV2(string $key): ?array
+    {
+        return $this->dataLayer->getMenuItemsV2($key);
     }
 
     # 12082026 Use this when the caller knows its taxonomy: another taxonomy may use the same slug.

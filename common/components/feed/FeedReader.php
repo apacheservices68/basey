@@ -89,7 +89,7 @@ final class FeedReader
 
     /**
      * Priority list first (priority 1 leads, newest first inside a level), padded with the latest cards, no duplicates.
-     * Mirrors ArticleFeed::highlighted of the PHP frontend.
+     * Mirrors FamilyHero::highlighted of the PHP frontend.
      *
      * @return list<array>
      */
@@ -97,7 +97,7 @@ final class FeedReader
     {
         $now = $this->now ?? time();
         $scope = FeedKey::scope($termId, $taxonomyId);
-        $items = $this->cards($this->store->prioritizedIds($scope, $limit, $now), $now);
+        $items = $this->prioritized($termId, $limit, $taxonomyId);
         if (count($items) < $limit) {
             $seen = array_map(static fn (array $c): int => (int)$c['id'], $items);
             $fill = $this->cards($this->store->rangeNewest(FeedKey::latest($scope), 0, $limit + count($seen), $now), $now);
@@ -105,6 +105,42 @@ final class FeedReader
             $items = array_merge($items, array_slice(array_values($fill), 0, $limit - count($items)));
         }
         return $items;
+    }
+
+    /**
+     * @return list<array> cards of the priority lists only (priority 1 leads), never padded
+     */
+    public function prioritized(int $termId, int $limit, int $taxonomyId = 0): array
+    {
+        $now = $this->now ?? time();
+        return $this->cards($this->store->prioritizedIds(FeedKey::scope($termId, $taxonomyId), $limit, $now), $now);
+    }
+
+    public function count(int $termId, int $taxonomyId = 0): int
+    {
+        return $this->store->countBefore(FeedKey::latest(FeedKey::scope($termId, $taxonomyId)), $this->now ?? time());
+    }
+
+    public function primaryTermId(int $articleId): int
+    {
+        return (int)($this->store->getJson(FeedKey::card($articleId))['_primary'] ?? 0);
+    }
+
+    /**
+     * @return array<int,list<array>>|null position => cards in the picked order, null = the block is not arranged
+     */
+    public function arrangement(int $pageId, int $blockId): ?array
+    {
+        $marker = $this->store->getJson(FeedKey::arrangement($pageId, $blockId));
+        if ($marker === null) {
+            return null;
+        }
+        $now = $this->now ?? time();
+        $result = [];
+        foreach ($marker['positions'] as $position) {
+            $result[(int)$position] = $this->cards($this->store->rangeAll(FeedKey::arrangement($pageId, $blockId, (int)$position)), $now);
+        }
+        return $result;
     }
 
     /**

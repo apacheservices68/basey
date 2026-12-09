@@ -17,6 +17,8 @@ use common\components\feed\FeedStore;
  */
 class RedisCacheLayer extends DbLayer
 {
+    use RedisArticleReadV2;
+
     private ?FeedStore $feed = null;
 
     public function isConnected()
