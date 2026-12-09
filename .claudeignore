@@ -1,9 +1,0 @@
-vendor/
-packages/
-node_modules/
-storage/cache/
-docker/mysql/vol/
-tests/_output/
-**/_generated/
-*.tar.gz
-.idea/
