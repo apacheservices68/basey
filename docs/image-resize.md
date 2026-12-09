@@ -40,4 +40,14 @@ Chèn `i/<size>/` ngay trước tên file. Ảnh gốc `/source/family/img-13.jp
 - **Cắt:** cắt đúng tỉ lệ rồi resize. Ảnh quá cao cắt trên 1/4, dưới 3/4 phần thừa; ảnh quá rộng cắt đều hai bên. Ảnh gốc nhỏ hơn
   size đích **vẫn bị phóng to**.
 
-Danh sách chính thức nằm ở tài liệu của repo resizer; repo đó đổi size thì cập nhật lại bảng này.
+Danh sách chính thức là `docker/resizer/sizes.yml` (mount vào container). Sửa file đó thì chạy
+`docker compose restart resizer` và cập nhật bảng này; đổi kích thước của size đang dùng thì xóa thêm `storage/thumbs/*/i/<size>`.
+
+## Cấu hình
+
+Cấu hình khác (số worker, giới hạn ảnh, `SMART_CROP`...) có sẵn chú thích trong `docker/resizer/.env.dist`. Muốn đổi thì:
+
+```bash
+cp docker/resizer/.env.dist docker/resizer/.env     # file .env không commit
+docker compose up -d resizer
+```

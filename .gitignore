@@ -1,5 +1,6 @@
 # Env
 /.env
+/docker/resizer/.env
 
 # Composer
 /vendor

@@ -2,6 +2,9 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-09 — Resizer configuration
+- Sizes live in `docker/resizer/sizes.yml`; optional settings in `docker/resizer/.env` (template `.env.dist`). See `docs/image-resize.md`.
+
 ## 2026-12-09 — afamily follows the page-block design
 - `template/desktop/family/services/` is gone. Each block reads its own data through `z()->dbHelper->...V2()` and renders `<id>_block_output.php`.
 - New V2 reads: `common/components/data/ArticleReadV2` (MySQL), `RedisArticleReadV2` (Redis, through `FeedReader`). V1 methods are untouched.

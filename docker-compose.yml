@@ -129,9 +129,14 @@ services:
     image: onthefly:latest
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
     restart: unless-stopped
+    # 12092026 Optional local overrides; copy docker/resizer/.env.dist to .env to change them.
+    env_file:
+      - path: ./docker/resizer/.env
+        required: false
     volumes:
       - ./storage/web:/data/origin:ro
       - ./storage/thumbs:/data/cache
+      - ./docker/resizer/sizes.yml:/etc/onthefly/sizes.yml:ro
 
 # volumes:
 #   esdata:

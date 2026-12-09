@@ -1,0 +1,19 @@
+# @author Vinh Banh <apacheservices68@gmail.com>
+# Allowed sizes, keyed by the URL segment (/i/<key>/). Restart the service after editing,
+# and delete storage/thumbs/*/i/<key> if you change a size that is already in use.
+#
+#   width       required
+#   height      required unless keep_ratio
+#   keep_ratio  scale to width, never upscale
+#   crop        top (cut 1/4 of the excess from the top) or smart; default follows SMART_CROP
+sizes:
+  s1280: {width: 1280, keep_ratio: true}
+  s640: {width: 640, height: 360}
+  s626: {width: 665, keep_ratio: true}
+  s490: {width: 490, height: 276}
+  s480: {width: 480, keep_ratio: true}
+  s440: {width: 440, height: 249}
+  s200: {width: 200, height: 200}
+  s146: {width: 146, height: 82}
+  s141: {width: 141, height: 210}
+  s140: {width: 140, height: 140}
