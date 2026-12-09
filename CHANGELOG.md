@@ -2,6 +2,11 @@
 
 Author: Banh Vinh <apacheservices68@gmail.com>
 
+## 2026-12-09 — afamily follows the page-block design
+- `template/desktop/family/services/` is gone. Each block reads its own data through `z()->dbHelper->...V2()` and renders `<id>_block_output.php`.
+- New V2 reads: `common/components/data/ArticleReadV2` (MySQL), `RedisArticleReadV2` (Redis, through `FeedReader`). V1 methods are untouched.
+- The source follows `DATA_DRIVER`. `layout.family.data_provider` now only controls the MySQL lock; the S3 and Elasticsearch readers are removed.
+
 ## 2026-12-08 — Feed: lanes, batched rebuild, tags and weekly lists
 Summary with diagrams: `docs/feed-nang-cap-08122026.md`. 
 - Fix: a term turned off and on again (or moved to another taxonomy) kept empty or wrong article lists.

@@ -4,8 +4,6 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\components\feed\LayoutProvider;
-use template\desktop\family\services\ArticleFeed;
-use template\desktop\family\services\ArticleSource;
 use Yii;
 
 /**
@@ -66,22 +64,5 @@ class LayoutProviderTest extends Unit
     {
         $this->assertSame(self::KEY, LayoutProvider::keyFor('family'));
         $this->assertSame(LayoutProvider::PROVIDERS, array_keys(LayoutProvider::options()));
-    }
-
-    private function source(string $kind): ArticleSource
-    {
-        $n = $kind === 'primary' ? 22 : 11;
-        return new class ($n) implements ArticleSource {
-            public function __construct(private int $n)
-            {
-            }
-            public function term(int $id): ?\common\models\Term { return null; }
-            public function termBySlug(string $slug): ?\common\models\Term { return null; }
-            public function list(int $termId, int $limit, int $offset, string $order): array { return []; }
-            public function prioritized(int $termId, int $limit): array { return []; }
-            public function count(int $termId): int { return $this->n; }
-            public function bySlug(string $slug): ?\common\models\Article { return null; }
-            public function primaryTermId(int $articleId): int { return 0; }
-        };
     }
 }

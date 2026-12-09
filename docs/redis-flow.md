@@ -26,7 +26,7 @@ một RebuildBatchJob -> 500 job FeedJob + bước kế -> ... hết loại này
 **Đọc** (không đụng MySQL):
 
 ```
-Frontend PHP        -> RedisArticleSource / RedisCacheLayer -> Redis DB 2
+Frontend PHP        -> dbHelper (RedisCacheLayer) -> Redis DB 2
 Trình duyệt -> Next -> API v2 -> FeedReader                 -> Redis DB 2
 ```
 
@@ -192,7 +192,7 @@ docker compose exec redis redis-cli -n 2 --scan --pattern 'zyz:feed:l:*'
 | Ghi mọi key feed | `common/components/feed/FeedIndexer.php` |
 | Thao tác Redis, tiền tố key | `common/components/feed/FeedStore.php` |
 | Đọc cho API v2 | `common/components/feed/FeedReader.php` |
-| Đọc cho site afamily | `template/desktop/family/services/RedisArticleSource.php` |
+| Đọc cho site afamily | `common/components/data/RedisArticleReadV2.php` + `common/components/feed/FeedReader.php` |
 | Đọc page, block, term, apps | `common/components/data/RedisCacheLayer.php` |
 
 Thêm hoặc đổi key thì cập nhật tài liệu này.

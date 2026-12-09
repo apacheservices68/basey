@@ -11,7 +11,7 @@ use common\components\pageblock\BlockParamsCodec;
 use common\models\App;
 use common\models\Term;
 use common\models\WidgetMenu;
-use template\desktop\family\services\ArticleFeed;
+use template\desktop\family\blocks\FamilyBlock;
 use RuntimeException;
 
 /**
@@ -95,7 +95,7 @@ final class SiteSeeder
     {
         $this->block('menu', 'family_menu', ['menu_id' => self::MENU_KEY, 'brand' => 'Nhà Mình', 'tagline' => 'Chuyện nhà, chuyện đời']);
         $this->block('hero', 'family_hero', ['term' => 0, 'number' => 5, 'lead' => 'priority']);
-        foreach (Term::find()->where(['slug' => array_keys(CategoryCatalog::all()), 'taxonomy_id' => ArticleFeed::TAXONOMY_ID])->all() as $term) {
+        foreach (Term::find()->where(['slug' => array_keys(CategoryCatalog::all()), 'taxonomy_id' => FamilyBlock::TAXONOMY_ID])->all() as $term) {
             $this->block('section-' . $term->slug, 'family_list', ['title' => '', 'term' => (int)$term->id, 'number' => 5, 'style' => 'section', 'order' => 'latest', 'paginate' => 0]);
         }
         $this->block('category-list', 'family_list', ['title' => '', 'term' => -1, 'number' => 10, 'style' => 'list', 'order' => 'latest', 'paginate' => 1]);

@@ -25,7 +25,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
         │   term bị tắt / bật lại / đổi taxonomy ─► đẩy thêm job article (làn bulk)
         ├─► Redis feed (DATA_PREFIX:feed:*)
         │        ├─ RedisCacheLayer: page, block, apps, term, key storage
-        │        ├─ RedisArticleSource: bài của site afamily
+        │        ├─ RedisArticleReadV2: bài mà page block đọc qua dbHelper (dùng FeedReader)
         │        └─ FeedReader: API v2 (Next đọc qua đây)
         ├─► sink phụ theo FEED_SINKS (S3, Elasticsearch)
         └─► web-next POST /api/revalidate: xóa cache theo tag (mục 2.2)
@@ -43,7 +43,7 @@ Không có request web hay lệnh console nào ghi Redis trực tiếp.
 | `page` | id page | `page:{id}`, `pageslug:{slug}`, `pageblocks:{id}` (vị trí block). Đổi vị trí block cũng dựng lại page. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `block` | id block | `block:{id}`. Ghi thêm file `storage/feed/404.html` (xem mục 10) |
 | `arrangement` | `{page}-{block}` | `arr:{page}:{block}` và `arr:{page}:{block}:{nb}` (xếp trang) |
-| `menu` | key menu | `menu:{key}` (items của widget menu, đọc bởi `FeedMenu`) |
+| `menu` | key menu | `menu:{key}` (items của widget menu, đọc bởi `dbHelper->getMenuItemsV2()`) |
 | `apps` | 0 | `apps` (bảng domain → app slug, từ `AppRegistry`) |
 | `key` | tên key | `ks:{key}`. Riêng `frontend.debug` ghi thêm file `storage/feed/debug.flag` (xem mục 10) |
 | `tag` | id tag | `tag:{id}`, `tagslug:{slug}`; tag bị xóa thì xóa cả `l:g:{id}` |
@@ -88,10 +88,10 @@ phải trùng tag trong `web-next/src/lib/api.ts`):
 - `RedisCacheLayer` (`common/components/data/RedisCacheLayer.php`) kế thừa `DbLayer`, chỉ ghi đè các hàm
   frontend thật sự dùng: `getPageDetail`, `getBlockDetail`, `getPageBlocks`, `getApps`, `getTermDetail`,
   `getKeyStorageItem`. Các hàm cũ còn lại vẫn đọc MySQL như trước.
-- `ArticleFeed` (afamily) chọn nguồn theo `layout.family.data_provider` (mục 9): `RedisArticleSource`, `DbArticleSource`...
-  (trong `template/desktop/family/services/`, chung interface `ArticleSource`).
+- Page block (kể cả `family`) tự lấy dữ liệu qua `z()->dbHelper->...V2()`; template không có tầng dữ liệu riêng.
+  `DATA_DRIVER` chọn `ArticleReadV2` (MySQL) hoặc `RedisArticleReadV2` (Redis).
 - `FeedReader` (`common/components/feed/`) là bản đọc dùng chung cho API v2.
-- **Không có dự phòng:** provider nào được chọn thì chỉ đọc provider đó. Thiếu dữ liệu thì hiển thị rỗng, không đọc MySQL.
+- **Không có dự phòng:** driver nào được chọn thì chỉ đọc driver đó. Thiếu dữ liệu thì hiển thị rỗng, không đọc MySQL.
 
 ## 4. Vận hành
 
@@ -134,7 +134,7 @@ docker compose exec app php console/yii feed/status    # đếm key hiện có t
 
 | File | Nội dung |
 |---|---|
-| `tests/common/unit/RedisArticleFeedTest.php` | Chạy lại toàn bộ test của `ArticleFeedTest` nhưng đọc từ Redis (cùng một hợp đồng với MySQL) |
+| `tests/common/unit/RedisFamilyDataTest.php` | Chạy lại toàn bộ test của `FamilyDataTest` nhưng đọc từ Redis (cùng một hợp đồng với MySQL) |
 | `tests/common/unit/FeedSyncTest.php` | Lưu/xóa bài sinh đúng 1 job; job chờ commit, bỏ khi rollback; indexer (đổi term, gỡ bài, bài thiếu meta, idempotent); `RedisCacheLayer` đọc apps/term/key storage |
 | `tests/common/unit/FeedControllerTest.php` | `feed/rebuild`, `feed/flush` chỉ xếp job; `--ids` vào làn gấp |
 | `tests/common/unit/FeedLaneTest.php` | Job vào đúng làn; khóa theo thực thể |
@@ -174,24 +174,17 @@ không ai gọi.
 
 - Dữ liệu sau khi lưu mất vài giây (độ trễ của worker) mới xuất hiện ngoài frontend.
 - Thứ tự danh sách "xem nhiều" lệch nhẹ với bài có thời gian đăng trong tương lai.
-- Với provider khác `db`, menu đọc từ Redis (`menu:{key}`). Provider `db` vẫn dùng `DbMenu` và cache Yii.
+- Menu của `family` đọc qua `dbHelper->getMenuItemsV2()`: `redis` đọc `menu:{key}`, `db` đọc bảng và cache Yii như `DbMenu`.
 - Thay đổi qua `deleteAll()` hay SQL trực tiếp cần `feed/rebuild`.
 - Lưu bài vẫn phụ thuộc RabbitMQ: broker tắt thì `push()` ném lỗi (đã chọn giữ như vậy).
 
-## 9. Provider theo từng layout (db / redis / s3 / elasticsearch)
+## 9. Nguồn dữ liệu của page block
 
-- Chọn provider bằng cách thêm key `layout.family.data_provider` ở backend **Key-Value Storage** (giá trị db/redis/s3/elasticsearch),
-  hoặc đặt `LAYOUT_FAMILY_DATA_PROVIDER` trong `.env` (key storage ưu tiên hơn). Không đặt hoặc
-  giá trị lạ thì dùng `db`. Chỉ layout đọc qua `ArticleSource` (hiện là `family`) áp dụng; layout cũ vẫn theo `DATA_DRIVER`.
-- Worker ghi thêm S3 / Elasticsearch theo `FEED_SINKS` (mặc định `redis`). Redis luôn được ghi.
-- Biến `.env`: `FEED_SINKS`, `FEED_S3_ENDPOINT|KEY|SECRET|BUCKET|REGION`, `FEED_ES_URL`, `FEED_ES_PREFIX`, `FEED_ES_REFRESH`.
-  Không dùng `AWS_*` (bucket production).
-- Service `s3` và `elasticsearch` đang được comment trong `docker-compose.yml` (08/12/2026, chưa dùng). Muốn dùng: bỏ comment (cả volume `esdata`), đặt `FEED_SINKS=redis,s3,elasticsearch` trong `.env`,
-  `docker compose up -d --force-recreate app worker`, `docker compose --profile s3 --profile search up -d`, rồi `feed/rebuild`.
-- Không có failover: provider được chọn là nguồn duy nhất; chưa build hoặc lỗi thì hiện trang 404 (mục 10).
-- Header `X-Data-Provider` cho biết provider đang dùng. S3 không hỗ trợ "xem nhiều" (trả bài mới nhất).
-- Job `flush` không bao giờ retry.
-- Test: `LayoutProviderTest`. `S3ArticleFeedTest` và `ElasticArticleFeedTest` đang được comment cùng với hai service (08/12/2026); bật lại thì bỏ comment cả test.
+- Block đọc qua `dbHelper`, nguồn chọn bằng `DATA_DRIVER` (`db` hoặc `redis`) trong `.env`.
+- Key `layout.family.data_provider` **không còn chọn nguồn**. Nó chỉ bảo `DataPlaneGuard` khóa MySQL trên domain afamily
+  (khi `DATA_DRIVER=redis` và giá trị khác `db`).
+- `family` không còn đọc S3 / Elasticsearch (09/12/2026). Sink ghi theo `FEED_SINKS` vẫn còn.
+- Test: `LayoutProviderTest`, `FamilyDataTest`, `RedisFamilyDataTest`.
 
 ## 10. Trang chỉ chạy bằng provider đã chọn, và trang 404
 
@@ -202,8 +195,7 @@ danh mục, bài viết và 404 đều 0 query.
   thì thay `db` bằng `LockedConnection` (mở kết nối là ném lỗi) và tắt target log `DbTarget`. Không xác định được provider
   (Redis chết) thì khóa luôn. Lỗi vẫn ghi vào file log. Layout và app slug khai báo trong `DataPlaneGuard::APPS`.
 - **`FeedKeyStorage`**: khi `DATA_DRIVER=redis`, key storage của frontend đọc `ks:{key}` từ Redis, không đọc MySQL.
-- **`FeedArticle` / `FeedTerm`**: object dựng từ Redis có sẵn danh sách cột, không chạy `SHOW COLUMNS`/`SHOW CREATE TABLE`.
-- **`FeedMenu`**: menu đọc từ `menu:{key}`.
+- **Block** nhận mảng từ `dbHelper`, không dựng ActiveRecord, nên không chạy `SHOW COLUMNS`/`SHOW CREATE TABLE`.
 - **`LayoutProvider`** không nuốt lỗi đọc key: Redis chết thì ra 404, không tự chuyển sang `db`.
 - Bảng `page` tĩnh (`PageController`) bị bỏ qua khi DB bị khóa; URL lạ là 404 sạch.
 

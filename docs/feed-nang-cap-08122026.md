@@ -12,7 +12,7 @@ Trang này là bản tổng kết. Chi tiết nằm ở: [data-workflow.md](data
 
   Biên tập lưu bài ──► rmb ────────► feed ────────┐
   Sửa page/block…  ──► rmbLayout ──► feed-layout ─┼─► FeedIndexer ─► Redis ─┬─► RedisCacheLayer    (page, block, term)
-  Import / rebuild ──► rmbBulk ────► feed-bulk ───┘        │                ├─► RedisArticleSource (site afamily, PHP)
+  Import / rebuild ──► rmbBulk ────► feed-bulk ───┘        │                ├─► dbHelper (page block, PHP)
                                           ▲                │                └─► FeedReader ─► API v2 ─► Next
   Lượt xem ─► hit ─► hit-flush ───────────┘                └─► Next /api/revalidate (xóa cache cũ)
                      (30 phút/lần: tính lại danh sách 7 ngày)
@@ -81,23 +81,14 @@ GET /v2/articles?tag=du-lich&limit=10  ─► {"tag": {...}, "total": 1, "items"
 
 Tag chỉ mở qua API v2. Code cũ `dbHelper->getListByTag` vẫn đọc MySQL.
 
-## 7. Vì sao trong `template/` có code đọc Redis
-
-`template/desktop/family/services/` là **lớp dữ liệu riêng của giao diện afamily**:
+## 7. Page block đọc dữ liệu (cập nhật 09/12/2026)
 
 ```
-block family_* ─► ArticleFeed ─► ArticleSource (interface)
-                                   ├─ DbArticleSource        (mặc định)
-                                   ├─ RedisArticleSource
-                                   ├─ S3ArticleSource
-                                   └─ ElasticArticleSource
-                  chọn theo Key-Value Storage `layout.family.data_provider`
+block family_* ─► z()->dbHelper->...V2() ─┬─ db    : ArticleReadV2      (MySQL)
+                                          └─ redis : RedisArticleReadV2 ─► FeedReader (dùng chung với API v2)
 ```
 
-- `RedisArticleSource` **chỉ đọc**, đổi JSON trong Redis thành object `Article` / `Term` cho view.
-- Nó có từ 06/12. `FeedReader` (bản dùng chung, cho API v2) ra đời 07/12. Vì vậy việc đọc danh sách,
-  tin nổi bật, chi tiết bài đang **viết hai lần**; đổi cách đọc phải sửa cả hai.
-- Hướng gọn lại (chưa làm): `RedisArticleSource` gọi `FeedReader`, chỉ giữ phần đổi mảng thành object.
+- Không còn service dữ liệu trong `template/`. Cách đọc Redis chỉ viết một lần, trong `FeedReader`.
 
 ## 8. Cập nhật trên máy đang chạy
 
@@ -129,6 +120,5 @@ docker compose exec app php console/yii feed/status    # đếm key
 ## 10. Còn lại, chưa làm
 
 - Chưa nơi nào gọi `getTermBySlugV2` (tra term theo taxonomy + slug): template cũ không biết taxonomy.
-- Gộp `RedisArticleSource` với `FeedReader` (mục 7).
 - API cho danh sách theo từng nấc ưu tiên trong chuyên mục (`tp<nấc>:t:<term>` đã có trong Redis).
 - Biết một bài đang được xếp tay ở những đâu (index ngược).

@@ -25,6 +25,6 @@ class FamilyHtml extends FamilyBlock
 
     protected function renderBlock(): string
     {
-        return $this->render('html', ['title' => (string)$this->title, 'html' => (string)$this->html, 'class' => (string)$this->css_class]);
+        return $this->output(['title' => (string)$this->title, 'html' => (string)$this->html, 'class' => (string)$this->css_class]);
     }
 }

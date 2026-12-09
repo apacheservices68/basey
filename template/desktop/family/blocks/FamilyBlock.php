@@ -6,9 +6,9 @@ namespace template\desktop\family\blocks;
 
 use common\components\arrangement\ArrangeableBlock;
 use common\components\pageblock\BlockParamsCodec;
-use common\models\Article;
-use template\desktop\family\services\ArticleFeed;
+use template\widgets\BlockRenderTemplateWidget;
 use yii\base\Widget;
+use yii\helpers\Url;
 
 /**
  * Shared contract of the family blocks: the page-builder reads params()/setParams()/validate()
@@ -18,6 +18,9 @@ use yii\base\Widget;
  */
 abstract class FamilyBlock extends Widget implements ArrangeableBlock
 {
+    # 12092026 Terms of this site live in their own taxonomy, so "all articles" never mixes in other sites' data.
+    public const TAXONOMY_ID = 2;
+
     # 12062026 Names below are the contract used by BlockRenderTemplateWidget and the backend form.
     public $id = '';
     public $block = null;
@@ -78,20 +81,20 @@ abstract class FamilyBlock extends Widget implements ArrangeableBlock
 
     public function arrangementTaxonomy(): int
     {
-        return ArticleFeed::TAXONOMY_ID;
+        return self::TAXONOMY_ID;
     }
 
     /**
      * Hand-picked articles of this block on this page. Missing places are NOT filled automatically.
      *
-     * @return array<int,Article[]>|null position => articles, null = the block is automatic
+     * @return array<int,list<array>>|null position => articles, null = the block is automatic
      */
-    protected function arranged(ArticleFeed $feed): ?array
+    protected function arranged(): ?array
     {
         $slots = $this->arrangementSlots();
         $pageId = (int)($this->page['id'] ?? 0);
         $blockId = (int)($this->block['id'] ?? 0);
-        $picked = $slots && $pageId && $blockId ? $feed->arranged($pageId, $blockId) : null;
+        $picked = $slots && $pageId && $blockId ? z()->dbHelper->getArrangementV2($pageId, $blockId) : null;
         if ($picked === null) {
             return null;
         }
@@ -100,6 +103,28 @@ abstract class FamilyBlock extends Widget implements ArrangeableBlock
             $result[$position] = array_slice($picked[$position] ?? [], 0, $capacity);
         }
         return $result;
+    }
+
+    # 12092026 Every block renders through its <id>_block_output.php; extra variants live in views/.
+    protected function output(array $data): string
+    {
+        return $this->render(BlockRenderTemplateWidget::setRenderOutput($this), $data);
+    }
+
+    # 12092026 Formatting used by the outputs, as $this->context->articleUrl($item).
+    public static function articleUrl(array $article): string
+    {
+        return Url::to(['/view/index', 'slug' => $article['slug']]);
+    }
+
+    public static function termUrl(array $term): string
+    {
+        return Url::to(['/page/view', 'slug' => $term['slug']]);
+    }
+
+    public static function thumbnail(array $article): string
+    {
+        return empty($article['thumbnail_path']) ? '' : rtrim((string)($article['thumbnail_base_url'] ?? ''), '/') . '/' . $article['thumbnail_path'];
     }
 
     public function run()

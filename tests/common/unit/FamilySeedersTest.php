@@ -11,7 +11,7 @@ use common\models\User;
 use console\components\family\ArticleSeeder;
 use console\components\family\SiteSeeder;
 use Codeception\Test\Unit;
-use template\desktop\family\services\ArticleFeed;
+use template\desktop\family\blocks\FamilyBlock;
 use Yii;
 use yii\db\Query;
 
@@ -59,7 +59,7 @@ class FamilySeedersTest extends Unit
     {
         $result = $this->articles()->seed(3);
         $this->assertSame(['terms' => 7, 'articles' => 21], $result);
-        $this->assertSame(7, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => ArticleFeed::TAXONOMY_ID])->count());
+        $this->assertSame(7, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => FamilyBlock::TAXONOMY_ID])->count());
         $this->assertSame(21, (int)(new Query())->from('{{%article}}')->where(['guid' => ArticleSeeder::MARKER])->count());
         # every article has exactly one primary term link
         $this->assertSame(21, (int)(new Query())->from('{{%article_term}}')->where(['data' => 1])
@@ -71,19 +71,20 @@ class FamilySeedersTest extends Unit
         $this->articles()->seed(3);
         $second = $this->articles()->seed(3);
         $this->assertSame(0, $second['articles']);
-        $this->assertSame(7, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => ArticleFeed::TAXONOMY_ID])->count());
+        $this->assertSame(7, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => FamilyBlock::TAXONOMY_ID])->count());
     }
 
     public function testSeededArticlesAreReadableThroughTheFeed(): void
     {
         $this->articles()->seed(3);
-        $feed = new ArticleFeed(new \template\desktop\family\services\DbArticleSource());
-        $this->assertSame(21, $feed->count(0));
-        $term = $feed->termBySlug('giao-duc');
-        $this->assertSame(3, $feed->count((int)$term->id));
-        $article = $feed->list((int)$term->id, 1)[0];
-        $this->assertStringStartsWith('http://s/source/family/', ArticleFeed::thumbnail($article));
-        $this->assertStringContainsString('<h2>', $feed->bySlug($article->slug)->body);
+        $data = new \common\components\data\DataProvider(['method' => 'db']);
+        $taxonomy = FamilyBlock::TAXONOMY_ID;
+        $this->assertSame(21, $data->countByTermV2($taxonomy, 0));
+        $term = $data->getTermBySlugV2('giao-duc', $taxonomy);
+        $this->assertSame(3, $data->countByTermV2($taxonomy, (int)$term['id']));
+        $article = $data->getListByTermV2($taxonomy, (int)$term['id'], 1)[0];
+        $this->assertStringStartsWith('http://s/source/family/', FamilyBlock::thumbnail($article));
+        $this->assertStringContainsString('<h2>', $data->getObjectDetailBySlugV2($article['slug'])['body']);
     }
 
     public function testResetKeepsForeignData(): void
@@ -91,7 +92,7 @@ class FamilySeedersTest extends Unit
         $this->articles()->seed(2);
         (new ArticleSeeder('', ['x']))->reset();
         $this->assertSame(0, (int)(new Query())->from('{{%article}}')->where(['guid' => ArticleSeeder::MARKER])->count());
-        $this->assertSame(0, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => ArticleFeed::TAXONOMY_ID])->count());
+        $this->assertSame(0, (int)(new Query())->from('{{%term}}')->where(['taxonomy_id' => FamilyBlock::TAXONOMY_ID])->count());
         $this->assertTrue((new Query())->from('{{%article}}')->where(['slug' => self::SENTINEL])->exists());
     }
 

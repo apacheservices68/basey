@@ -58,7 +58,7 @@ Thẻ bài của một tag, mới nhất trước. Tag không tồn tại trả 
 ```
 
 ### `GET /v2/articles/highlighted?term=<id>|taxonomy=<id>&limit=5`
-Danh sách tin nổi bật: bài có `article_meta.priority` nhỏ nhất đứng đầu (1 = to nhất), cùng nấc thì mới nhất trước, thiếu thì bù bằng bài mới nhất, không trùng. Cùng dạng `items` như trên. Tương đương `ArticleFeed::highlighted` của frontend PHP.
+Danh sách tin nổi bật: bài có `article_meta.priority` nhỏ nhất đứng đầu (1 = to nhất), cùng nấc thì mới nhất trước, thiếu thì bù bằng bài mới nhất, không trùng. Cùng dạng `items` như trên. Tương đương `FamilyHero::highlighted` của frontend PHP.
 
 ### `GET /v2/article/<slug>`
 Một bài đã xuất bản: các trường của thẻ cộng `content` (HTML, URL ảnh/file từ Resource đã đầy đủ domain), `description`, `keyword`, `terms` (mỗi term có `data` 1 = term gốc và `priority`), `type`, `lang`.

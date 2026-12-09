@@ -2,6 +2,7 @@
 
 namespace tests\common\unit;
 
+use common\components\data\DataProvider;
 use common\components\arrangement\ArrangementPreview;
 use common\components\arrangement\ArrangementRepository;
 use common\components\feed\FeedIndexer;
@@ -9,16 +10,14 @@ use common\components\feed\FeedKey;
 use common\components\feed\FeedStore;
 use template\desktop\family\blocks\family_hero\FamilyHero;
 use template\desktop\family\blocks\family_list\FamilyList;
-use template\desktop\family\services\DbArticleSource;
-use template\desktop\family\services\RedisArticleSource;
 use Yii;
 
 /**
- * "Xếp trang": storage rules and the Redis keys the worker builds from them. Reuses the article rows of ArticleFeedTest.
+ * "Xếp trang": storage rules and the Redis keys the worker builds from them. Reuses the article rows of FamilyDataTest.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
-class ArrangementTest extends ArticleFeedTest
+class ArrangementTest extends FamilyDataTest
 {
     private const PAGE = 990001;
     private const HERO = 990002;
@@ -98,10 +97,10 @@ class ArrangementTest extends ArticleFeedTest
         $this->assertSame(0, $store->countKeys('arr:*'));
     }
 
-    # 12082026 Both sources give the same answer: chosen order, no padding, future posts hidden.
-    public function testDbAndRedisSourcesReturnThePickedArticles(): void
+    # 12082026 Both drivers give the same answer: chosen order, no padding, future posts hidden.
+    public function testDbAndRedisDriversReturnThePickedArticles(): void
     {
-        $this->assertNull((new DbArticleSource())->arranged(self::PAGE, self::HERO));
+        $this->assertNull($this->data->getArrangementV2(self::PAGE, self::HERO));
         $this->save([self::HERO => [1 => [$this->id['fmtest-future']], 2 => [$this->id['fmtest-old'], $this->id['fmtest-hot']]]]);
 
         $store = FeedStore::app();
@@ -111,10 +110,10 @@ class ArrangementTest extends ArticleFeedTest
         }
         $indexer->syncArrangement(self::PAGE . '-' . self::HERO);
 
-        foreach ([new DbArticleSource(), new RedisArticleSource($store)] as $source) {
-            $picked = $source->arranged(self::PAGE, self::HERO);
-            $this->assertSame([], $picked[1], $source::class);
-            $this->assertSame(['fmtest-old', 'fmtest-hot'], array_map(static fn ($a) => $a->slug, $picked[2]), $source::class);
+        foreach (['db', 'redis'] as $driver) {
+            $picked = (new DataProvider(['method' => $driver]))->getArrangementV2(self::PAGE, self::HERO);
+            $this->assertSame([], $picked[1], $driver);
+            $this->assertSame(['fmtest-old', 'fmtest-hot'], $this->slugs($picked[2]), $driver);
         }
     }
 

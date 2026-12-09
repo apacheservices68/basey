@@ -1,8 +1,9 @@
 <?php
 use yii\helpers\Html;
+use yii\widgets\Menu;
 
 /**
- * @var string $nav
+ * @var array|null $menu
  * @var string $brand
  * @var string $tagline
  */
@@ -16,4 +17,4 @@ use yii\helpers\Html;
 <div class="container fm-brandbar">
     <a class="fm-brand" href="/home.htm"><span class="fm-brand-mark">N</span><?= Html::encode($brand) ?></a>
 </div>
-<nav class="fm-navbar"><div class="container"><?= $nav ?></div></nav>
+<nav class="fm-navbar"><div class="container"><?= $menu === null ? '' : Menu::widget(['items' => $menu, 'options' => ['tag' => 'ul', 'class' => 'fm-nav']]) ?></div></nav>

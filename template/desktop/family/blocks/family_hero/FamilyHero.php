@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace template\desktop\family\blocks\family_hero;
 
 use template\desktop\family\blocks\FamilyDataBlock;
-use template\desktop\family\services\ArticleFeed;
 
 /**
  * Top story (large) plus a few smaller ones, newest first.
@@ -52,10 +51,10 @@ class FamilyHero extends FamilyDataBlock
     }
 
     # 12082026 Automatic source: priority stories (or the newest), the first one is the big story.
-    protected function automaticItems(ArticleFeed $feed): array
+    protected function automaticItems(): array
     {
         $number = max(2, (int)$this->number);
-        $items = $this->lead === self::LEAD_LATEST ? $feed->list((int)$this->term, $number) : $feed->highlighted((int)$this->term, $number);
+        $items = $this->lead === self::LEAD_LATEST ? $this->latest($number) : $this->highlighted($number);
         return [1 => array_slice($items, 0, 1), 2 => array_slice($items, 1)];
     }
 
@@ -63,6 +62,23 @@ class FamilyHero extends FamilyDataBlock
     {
         $lead = $items[1][0] ?? null;
         $side = $items[2] ?? [];
-        return $lead || $side ? $this->render('hero', ['lead' => $lead, 'items' => $side]) : '';
+        return $lead || $side ? $this->output(['lead' => $lead, 'items' => $side]) : '';
+    }
+
+    private function latest(int $number): array
+    {
+        return z()->dbHelper->getListByTermV2(self::TAXONOMY_ID, (int)$this->term, $number);
+    }
+
+    # 12092026 Priority stories first, padded with the newest ones, no duplicates.
+    private function highlighted(int $number): array
+    {
+        $items = z()->dbHelper->getListByPriorV2(self::TAXONOMY_ID, (int)$this->term, $number);
+        if (count($items) >= $number) {
+            return $items;
+        }
+        $seen = array_column($items, 'id');
+        $fill = array_filter($this->latest($number + count($seen)), static fn (array $a): bool => !in_array($a['id'], $seen));
+        return array_merge($items, array_slice(array_values($fill), 0, $number - count($items)));
     }
 }

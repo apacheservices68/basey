@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace template\desktop\family\blocks\family_list;
 
+use common\components\data\DataProvider;
 use common\models\Term;
 use template\desktop\family\blocks\FamilyDataBlock;
-use template\desktop\family\services\ArticleFeed;
 use yii\data\Pagination;
 
 /**
@@ -26,11 +26,11 @@ class FamilyList extends FamilyDataBlock
     public $term = self::TERM_ALL;
     public $number = 5;
     public $style = 'section';
-    public $order = ArticleFeed::ORDER_LATEST;
+    public $order = DataProvider::ORDER_LATEST;
     public $paginate = 0;
 
     # 12082026 Filled while rendering: both sources share the title term, only the automatic one has a pager.
-    private ?Term $resolved = null;
+    private ?array $resolved = null;
     private ?Pagination $pager = null;
 
     public function params(): array
@@ -59,28 +59,28 @@ class FamilyList extends FamilyDataBlock
     public static function terms(): array
     {
         return [self::TERM_FROM_PAGE => '— From page slug —'] + Term::find()->select('name')
-            ->where(['taxonomy_id' => ArticleFeed::TAXONOMY_ID, 'status' => Term::TERM_STATUS_ACTIVE])->orderBy('name')->indexBy('id')->column();
+            ->where(['taxonomy_id' => self::TAXONOMY_ID, 'status' => Term::TERM_STATUS_ACTIVE])->orderBy('name')->indexBy('id')->column();
     }
 
-    protected function prepare(ArticleFeed $feed): bool
+    protected function prepare(): bool
     {
-        $term = $this->resolveTerm($feed);
+        $term = $this->resolveTerm();
         $this->resolved = $term ?: null;
         $this->pager = null;
         return $term !== false;
     }
 
     # 12082026 Automatic source: the term's latest or most viewed articles, split like the arranged positions.
-    protected function automaticItems(ArticleFeed $feed): array
+    protected function automaticItems(): array
     {
-        $termId = (int)($this->resolved?->id ?? 0);
+        $termId = (int)($this->resolved['id'] ?? 0);
         $number = max(1, (int)$this->number);
         $offset = 0;
         if ($this->paginate) {
-            $this->pager = new Pagination(['totalCount' => $feed->count($termId), 'pageSize' => $number, 'validatePage' => false]);
+            $this->pager = new Pagination(['totalCount' => z()->dbHelper->countByTermV2(self::TAXONOMY_ID, $termId), 'pageSize' => $number, 'validatePage' => false]);
             $offset = $this->pager->offset;
         }
-        $items = $feed->list($termId, $number, $offset, (string)$this->order);
+        $items = z()->dbHelper->getListByTermV2(self::TAXONOMY_ID, $termId, $number, $offset, (string)$this->order);
         return $this->style === 'section' ? [1 => array_slice($items, 0, 1), 2 => array_slice($items, 1)] : [1 => $items];
     }
 
@@ -106,29 +106,30 @@ class FamilyList extends FamilyDataBlock
             return '';
         }
         $section = $this->style === 'section';
-        return $this->render($this->style, [
+        return $this->output([
+            'style' => $this->style,
             'lead' => $section ? ($first[0] ?? null) : null,
             'items' => $section ? $second : $first,
             'pager' => $this->pager,
             'term' => $this->resolved,
-            'title' => $this->title !== '' ? (string)$this->title : ($this->resolved?->name ?? ''),
+            'title' => $this->title !== '' ? (string)$this->title : ($this->resolved['name'] ?? ''),
         ]);
     }
 
     /**
-     * @return Term|null|false null = all articles, false = the named term does not exist
+     * @return array|null|false null = all articles, false = the named term does not exist
      */
-    private function resolveTerm(ArticleFeed $feed): Term|null|false
+    private function resolveTerm(): array|null|false
     {
         $id = (int)$this->term;
         if ($id === self::TERM_ALL) {
             return null;
         }
         if ($id > 0) {
-            return $feed->term($id) ?? false;
+            return z()->dbHelper->getTermByIdV2(self::TAXONOMY_ID, $id) ?? false;
         }
         $slug = (string)($this->page['slug'] ?? '');
         $name = ($pos = strpos($slug, '-')) === false ? '' : substr($slug, $pos + 1);
-        return $name !== '' ? ($feed->termBySlug($name) ?? false) : false;
+        return $name !== '' ? (z()->dbHelper->getTermBySlugV2($name, self::TAXONOMY_ID) ?? false) : false;
     }
 }

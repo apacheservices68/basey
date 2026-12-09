@@ -37,6 +37,10 @@ final class DataPlaneGuard implements BootstrapInterface
 
     private function shouldLock(): bool
     {
+        # 12092026 Blocks read through dbHelper: with any driver but redis they need MySQL.
+        if (getenv('DATA_DRIVER') !== LayoutProvider::REDIS) {
+            return false;
+        }
         foreach (self::APPS as $layout => $slug) {
             if ($this->servesApp($slug) && LayoutProvider::driverFor($layout) !== LayoutProvider::DB) {
                 return true;

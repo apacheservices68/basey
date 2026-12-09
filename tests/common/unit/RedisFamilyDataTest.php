@@ -2,18 +2,17 @@
 
 namespace tests\common\unit;
 
+use common\components\data\DataProvider;
 use common\components\feed\FeedIndexer;
 use common\components\feed\FeedStore;
-use template\desktop\family\services\ArticleFeed;
-use template\desktop\family\services\RedisArticleSource;
 
 /**
- * Same contract as ArticleFeedTest, but the rows are indexed by FeedIndexer and read back from Redis
+ * Same contract as FamilyDataTest, but the rows are indexed by FeedIndexer and read back from Redis
  * (feed database 15, prefix zyztest). Proves the Redis read model answers exactly like MySQL.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
-class RedisArticleFeedTest extends ArticleFeedTest
+class RedisFamilyDataTest extends FamilyDataTest
 {
     private FeedStore $store;
 
@@ -31,7 +30,7 @@ class RedisArticleFeedTest extends ArticleFeedTest
             }
         }
         # 12062026 No MySQL fallback here: every answer must come from Redis.
-        $this->feed = new ArticleFeed(new RedisArticleSource($this->store));
+        $this->data = new DataProvider(['method' => 'redis']);
     }
 
     protected function _after(): void

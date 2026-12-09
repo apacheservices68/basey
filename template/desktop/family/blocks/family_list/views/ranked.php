@@ -1,12 +1,9 @@
 <?php
-use common\models\Article;
-use common\models\Term;
-use template\desktop\family\services\ArticleFeed as Feed;
 use yii\helpers\Html;
 
 /**
- * @var Article[] $items
- * @var Term|null $term
+ * @var array[] $items
+ * @var array|null $term
  * @var string $title
  */
 ?>
@@ -14,7 +11,7 @@ use yii\helpers\Html;
     <?= $this->render('_title', ['title' => $title, 'term' => $term]) ?>
     <ol class="fm-ranked">
         <?php foreach ($items as $item): ?>
-            <li><a href="<?= Feed::articleUrl($item) ?>"><?= Html::encode($item->title) ?></a></li>
+            <li><a href="<?= $this->context->articleUrl($item) ?>"><?= Html::encode($item['title']) ?></a></li>
         <?php endforeach ?>
     </ol>
 </section>

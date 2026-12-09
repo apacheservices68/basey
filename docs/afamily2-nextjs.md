@@ -57,7 +57,7 @@ Vùng header: `family_menu`; sidebar: 2 `family_list` (`ranked` xem nhiều, `co
 
 ## API mới thêm cho trang này (07/12/2026)
 - `GET /v2/articles?taxonomy=<id>` (không cần `term`): bài của cả taxonomy (danh sách `l:x:`/`v:x:` trong Redis).
-- `GET /v2/articles/highlighted?term=|taxonomy=&limit=`: tin nổi bật theo `article_term.priority` (1 = to nhất), bù bằng bài mới nhất. Dựa theo `ArticleFeed::highlighted`, không sửa code V1 của PHP.
+- `GET /v2/articles/highlighted?term=|taxonomy=&limit=`: tin nổi bật theo `article_term.priority` (1 = to nhất), bù bằng bài mới nhất. Dựa theo `FamilyHero::highlighted`, không sửa code V1 của PHP.
 - Cả hai đã có test (`PagePayloadTest`) và nằm trong `docs/api-v2.md`.
 
 ## Đã so với site PHP

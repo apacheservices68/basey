@@ -32,7 +32,7 @@ Trên khung xem trước, bài vừa kéo vào chỉ hiện trên ô xếp; tran
 ```
 Màn xếp trang -> ArrangementRepository (bảng zyz_page_arrangement)
   -> job arrangement "{page}-{block}" -> RabbitMQ -> worker -> Redis arr:{page}:{block}[:{nb}]
-  -> block trên frontend đọc qua ArticleFeed::arranged()
+  -> block trên frontend đọc qua dbHelper->getArrangementV2()
 ```
 
 - **Bảng `page_arrangement`:** mỗi bài một dòng (`page_id`, `block_id`, `position` = nhóm NB, `sort_order`, `article_id`).
@@ -47,7 +47,7 @@ Màn xếp trang -> ArrangementRepository (bảng zyz_page_arrangement)
 - **Page không hiện trong danh sách:** page loại `detail`, `tag`, `search` và trang `-404-page`.
 - **Xem trước:** frontend chỉ đánh dấu block khi URL có `?arrange=<token>` ký bằng `APP_SECRET` (hạn 2 giờ). Domain lấy từ
   bản đồ app; trang gửi vị trí block về `BACKEND_HOST_INFO` bằng `postMessage`.
-- **Provider:** chạy với `db` và `redis`. `s3` và `elasticsearch` chưa lưu dữ liệu xếp trang, block vẫn tự động.
+- **Driver:** chạy với `DATA_DRIVER=db` và `redis`.
 - **Sau khi triển khai:** `php console/yii migrate/up`, khởi động lại worker (`supervisorctl restart all`).
   Redis bị xóa thì `php console/yii feed/rebuild` dựng lại cả dữ liệu xếp trang.
 - **Chưa làm:** site Next.js (`web-next/`) và API v2 chưa đọc dữ liệu xếp trang.

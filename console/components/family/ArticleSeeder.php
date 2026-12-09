@@ -6,7 +6,7 @@ namespace console\components\family;
 
 use lib\external\slugify\Slugify;
 use common\models\Term;
-use template\desktop\family\services\ArticleFeed;
+use template\desktop\family\blocks\FamilyBlock;
 use Yii;
 use yii\db\Query;
 
@@ -48,19 +48,19 @@ final class ArticleSeeder
             Yii::$app->db->createCommand()->delete('{{%article_term}}', ['article_id' => $ids])->execute();
             Yii::$app->db->createCommand()->delete('{{%article}}', ['id' => $ids])->execute();
         }
-        Term::deleteAll(['taxonomy_id' => ArticleFeed::TAXONOMY_ID]);
-        Yii::$app->db->createCommand()->delete('{{%taxonomy}}', ['id' => ArticleFeed::TAXONOMY_ID])->execute();
+        Term::deleteAll(['taxonomy_id' => FamilyBlock::TAXONOMY_ID]);
+        Yii::$app->db->createCommand()->delete('{{%taxonomy}}', ['id' => FamilyBlock::TAXONOMY_ID])->execute();
     }
 
     private function seedTaxonomy(): void
     {
-        if ((new Query())->from('{{%taxonomy}}')->where(['id' => ArticleFeed::TAXONOMY_ID])->exists()) {
+        if ((new Query())->from('{{%taxonomy}}')->where(['id' => FamilyBlock::TAXONOMY_ID])->exists()) {
             return;
         }
         $now = time();
         Yii::$app->db->createCommand()->insert('{{%taxonomy}}', [
-            'id' => ArticleFeed::TAXONOMY_ID, 'name' => 'Afamily', 'description' => 'Terms of the afamily demo site',
-            'type' => 'category', 'lang' => 1, 'guid' => ArticleFeed::TAXONOMY_ID, 'created_at' => $now, 'updated_at' => $now,
+            'id' => FamilyBlock::TAXONOMY_ID, 'name' => 'Afamily', 'description' => 'Terms of the afamily demo site',
+            'type' => 'category', 'lang' => 1, 'guid' => FamilyBlock::TAXONOMY_ID, 'created_at' => $now, 'updated_at' => $now,
         ])->execute();
     }
 
@@ -72,10 +72,10 @@ final class ArticleSeeder
         $ids = [];
         $order = 1;
         foreach (CategoryCatalog::all() as $slug => $category) {
-            $term = Term::findOne(['slug' => $slug, 'taxonomy_id' => ArticleFeed::TAXONOMY_ID]) ?? new Term();
+            $term = Term::findOne(['slug' => $slug, 'taxonomy_id' => FamilyBlock::TAXONOMY_ID]) ?? new Term();
             $term->setAttributes([
                 'name' => $category['name'], 'slug' => $slug, 'description' => $category['description'],
-                'order' => $order++, 'status' => Term::TERM_STATUS_ACTIVE, 'parent' => 0, 'taxonomy_id' => ArticleFeed::TAXONOMY_ID,
+                'order' => $order++, 'status' => Term::TERM_STATUS_ACTIVE, 'parent' => 0, 'taxonomy_id' => FamilyBlock::TAXONOMY_ID,
             ], false);
             $term->save(false);
             $ids[$slug] = (int)$term->id;

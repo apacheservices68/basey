@@ -10,8 +10,8 @@ use Yii;
  * Which data provider a layout reads its content from.
  *
  * # 12062026 Order: Key-Value Storage `layout.<id>.data_provider` (add the key in backend Key-Value Storage),
- * # then .env `LAYOUT_<ID>_DATA_PROVIDER`, else MySQL (`db`). Unknown values count as not set. DATA_DRIVER only
- * # drives the legacy global `dbHelper`, never this.
+ * # then .env `LAYOUT_<ID>_DATA_PROVIDER`, else MySQL (`db`). Unknown values count as not set.
+ * # 12092026 Blocks read through `dbHelper` (DATA_DRIVER); this setting only tells DataPlaneGuard to lock MySQL.
  *
  * @author Banh Vinh <apacheservices68@gmail.com>
  */
@@ -23,8 +23,7 @@ final class LayoutProvider
     public const ELASTICSEARCH = 'elasticsearch';
     public const PROVIDERS = [self::DB, self::REDIS, self::S3, self::ELASTICSEARCH];
 
-    # 12062026 Layouts that read their content through ArticleSource and therefore honor the setting.
-    # Legacy layouts (ttc, news...) use the global dbHelper and are not listed here.
+    # 12062026 Layouts that honor the setting.
     public const SUPPORTED_LAYOUTS = ['family'];
 
     public static function keyFor(string $layout): string
