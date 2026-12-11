@@ -117,9 +117,20 @@ def js_patch(txt,name):
 	.sk__mobile-main-logo img { display: inline-block; width: auto !important; max-width: 56vw; height: 72px !important; margin: 6px auto 0 !important; padding-left: 0 !important; pointer-events: auto; }
 }
 '''
+        txt+='''
+/* 12112026 Floating widgets on narrow screens: Sign Up sits bottom right so it never covers the quick menu; the social bar is dropped (the same links are in the menu and footer). */
+@media (max-width: 768px) {
+	#subbar { top: auto; bottom: 80px; right: 8px; transform: none; -webkit-transform: none; border: 1px solid #fff; border-radius: 4px; }
+}
+@media (max-width: 1199.98px) {
+	.groupfbye { display: none; }
+}
+'''
         txt=txt.replace('height: 140px;\n\twidth: 55px;','height: auto;\n\twidth: 55px;',1)
     if name=='notification.js':
         # 12072026 The deal banner came from the original salon's ASP.NET backend; no backend yet, so it is not requested.
+        # 12112026 jQuery show() forced display:block when the width without the scrollbar was <=768 but the CSS breakpoint did not match; let CSS decide.
+        txt=re.sub(r'if \(\$\(this\)\.scrollTop\(\) > 10\) \{.*?\n    \}\n(?=\}\);)',lambda m:'$(".groupmenu_m").css("display", $(this).scrollTop() > 10 ? "none" : "");\n',txt,count=1,flags=re.S)
         txt=txt.replace('fLoadNotification();','/* fLoadNotification(); no backend yet */',1)
         txt=txt.replace("Sindy's+Nails+10105+Southpoint+Pkwy+Fredericksburg+VA+22407","Daily+Nails+15+Main+St+Gray+ME+04039")
     return txt
