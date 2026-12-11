@@ -62,6 +62,9 @@ services:
 
   redis:
     image: redis:alpine
+    # 12112026 Named volume so the feed survives container recreation.
+    volumes:
+      - redisdata:/data
 
   rabbitmq:
     image: rabbitmq:management-alpine
@@ -138,5 +141,6 @@ services:
       - ./storage/thumbs:/data/cache
       - ./docker/resizer/sizes.yml:/etc/onthefly/sizes.yml:ro
 
-# volumes:
+volumes:
+  redisdata:
 #   esdata:
